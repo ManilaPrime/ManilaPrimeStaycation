@@ -223,9 +223,12 @@
             <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700" data-filter="confirmed">Confirmed</button>
             <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700" data-filter="cancelled">Cancelled</button>
           </div>
-          <button id="admin-sync-calendars-btn" class="bg-gray-100 hover:bg-yellow hover:text-charcoal text-gray-700 text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1.5">
-            <i class="fas fa-sync-alt text-xs" id="admin-sync-icon"></i> Sync External Calendars
-          </button>
+          <div class="flex items-center gap-2">
+            <input type="search" id="admin-bookings-search" placeholder="Search guest, unit, ref..." class="bg-white border border-gray-200 focus:border-yellow rounded-xl px-3 py-1.5 text-xs text-charcoal outline-none w-48 sm:w-56" />
+            <button id="admin-sync-calendars-btn" class="bg-gray-100 hover:bg-yellow hover:text-charcoal text-gray-700 text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1.5">
+              <i class="fas fa-sync-alt text-xs" id="admin-sync-icon"></i> Sync External Calendars
+            </button>
+          </div>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
@@ -248,6 +251,12 @@
                 <!-- Populated via admin.js -->
               </tbody>
             </table>
+          </div>
+          <div id="admin-bookings-pagination" class="px-4 py-3 border-t border-gray-100 bg-gray-50/70 flex items-center justify-between gap-3 text-xs hidden">
+            <span id="admin-bookings-count-label" class="text-gray-500 font-medium"></span>
+            <button type="button" id="admin-bookings-load-more-btn" class="px-3.5 py-1.5 rounded-xl bg-charcoal text-white font-bold text-xs hover:opacity-90">
+              Show More
+            </button>
           </div>
         </div>
       </section>
@@ -643,6 +652,6 @@
     <span id="toast-text">Success message</span>
   </div>
 
-  <script type="module" src="/admin/admin.js?v=3.1"></script>
+  <script type="module" src="/admin/admin.js?v=3.2"></script>
 </body>
 </html>

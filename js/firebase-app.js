@@ -72,11 +72,15 @@ const CACHE_KEYS = {
   UNITS: "mp_units_catalog_v2",
   UNITS_TIME: "mp_units_timestamp_v2",
   PAYMENT_SETTINGS: "mp_payment_settings_v2",
+  PAYMENT_SETTINGS_TIME: "mp_payment_settings_time_v2",
 };
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour cache
+const PAYMENT_SETTINGS_TTL_MS = 5 * 60 * 1000; // 5 minute cache
+let inflightUnitsPromise = null;
+let inflightPaymentSettingsPromise = null;
 
 /**
- * Fetch all active units from Firestore with 1-hour localStorage caching
+ * Fetch all active units from Firestore with 1-hour localStorage caching + inflight deduplication
  */
 export async function getUnitsCatalog(forceRefresh = false) {
   if (!forceRefresh) {
@@ -89,34 +93,40 @@ export async function getUnitsCatalog(forceRefresh = false) {
         console.warn("Failed to parse cached units:", e);
       }
     }
+    if (inflightUnitsPromise) return inflightUnitsPromise;
   }
 
-  await ensureVisitorAuth();
+  const runner = (async () => {
+    await ensureVisitorAuth();
 
-  try {
-    const unitsCol = collection(db, "units");
-    const snapshot = await getDocs(unitsCol);
-    
-    if (!snapshot.empty) {
-      const units = snapshot.docs.map(d => ({
-        id: d.id,
-        ...d.data()
-      })).filter(u => u.status !== "maintenance" && u.status !== "inactive");
+    try {
+      const unitsCol = collection(db, "units");
+      const snapshot = await getDocs(unitsCol);
 
-      // Save to cache
-      localStorage.setItem(CACHE_KEYS.UNITS, JSON.stringify(units));
-      localStorage.setItem(CACHE_KEYS.UNITS_TIME, Date.now().toString());
-      return units;
+      if (!snapshot.empty) {
+        const units = snapshot.docs.map(d => ({
+          id: d.id,
+          ...d.data()
+        })).filter(u => u.status !== "maintenance" && u.status !== "inactive");
+
+        // Save to cache
+        localStorage.setItem(CACHE_KEYS.UNITS, JSON.stringify(units));
+        localStorage.setItem(CACHE_KEYS.UNITS_TIME, Date.now().toString());
+        return units;
+      }
+    } catch (err) {
+      console.error("Error fetching units from Firestore:", err);
+      const cached = localStorage.getItem(CACHE_KEYS.UNITS);
+      if (cached) return JSON.parse(cached);
     }
-  } catch (err) {
-    console.error("Error fetching units from Firestore:", err);
-    // If cached data exists even if expired, fallback to it
-    const cached = localStorage.getItem(CACHE_KEYS.UNITS);
-    if (cached) return JSON.parse(cached);
-  }
 
-  // Return empty list if Firestore and cache have no units
-  return [];
+    return [];
+  })();
+
+  inflightUnitsPromise = runner.finally(() => {
+    inflightUnitsPromise = null;
+  });
+  return inflightUnitsPromise;
 }
 
 /**
@@ -346,7 +356,7 @@ export async function submitPaymentProof(
 /**
  * Fetch synced Recipient Payment Details (GCash & UnionBank) from shared API or Firestore
  */
-export async function getPaymentSettings() {
+export async function getPaymentSettings(forceRefresh = false) {
   const defaults = {
     gcash: { accountName: "", accountNumber: "", qrImageUrl: null },
     unionbank: { accountName: "", accountNumber: "", qrImageUrl: null },
@@ -356,40 +366,66 @@ export async function getPaymentSettings() {
     bankNumber: ""
   };
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/payment-settings`);
-    if (res.ok) {
-      return await res.json();
+  if (!forceRefresh) {
+    const cached = localStorage.getItem(CACHE_KEYS.PAYMENT_SETTINGS);
+    const cachedAt = localStorage.getItem(CACHE_KEYS.PAYMENT_SETTINGS_TIME);
+    if (cached && cachedAt && (Date.now() - parseInt(cachedAt, 10) < PAYMENT_SETTINGS_TTL_MS)) {
+      try {
+        return JSON.parse(cached);
+      } catch (_) {}
     }
-  } catch (err) {
-    console.warn("API /payment-settings unreachable, checking Firestore fallback:", err);
+    if (inflightPaymentSettingsPromise) return inflightPaymentSettingsPromise;
   }
 
-  try {
-    await ensureVisitorAuth();
-    const snap = await getDoc(doc(db, "config", "paymentSettings"));
-    if (snap.exists()) {
-      const d = snap.data();
-      return {
-        ...defaults,
-        ...d,
-        gcash: d.gcash || {
-          accountName: d.gcashName || defaults.gcash.accountName,
-          accountNumber: d.gcashNumber || defaults.gcash.accountNumber,
-          qrImageUrl: d.gcashQrUrl || null
-        },
-        unionbank: d.unionbank || {
-          accountName: d.unionbankName || d.bankName || defaults.unionbank.accountName,
-          accountNumber: d.unionbankNumber || d.bankNumber || "",
-          qrImageUrl: d.unionbankQrUrl || d.qrImageUrl || null
-        }
-      };
-    }
-  } catch (err) {
-    console.warn("Firestore paymentSettings fallback failed:", err);
-  }
+  const saveCache = (data) => {
+    try {
+      localStorage.setItem(CACHE_KEYS.PAYMENT_SETTINGS, JSON.stringify(data));
+      localStorage.setItem(CACHE_KEYS.PAYMENT_SETTINGS_TIME, Date.now().toString());
+    } catch (_) {}
+    return data;
+  };
 
-  return defaults;
+  const runner = (async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/payment-settings`);
+      if (res.ok) {
+        return saveCache(await res.json());
+      }
+    } catch (err) {
+      console.warn("API /payment-settings unreachable, checking Firestore fallback:", err);
+    }
+
+    try {
+      await ensureVisitorAuth();
+      const snap = await getDoc(doc(db, "config", "paymentSettings"));
+      if (snap.exists()) {
+        const d = snap.data();
+        return saveCache({
+          ...defaults,
+          ...d,
+          gcash: d.gcash || {
+            accountName: d.gcashName || defaults.gcash.accountName,
+            accountNumber: d.gcashNumber || defaults.gcash.accountNumber,
+            qrImageUrl: d.gcashQrUrl || null
+          },
+          unionbank: d.unionbank || {
+            accountName: d.unionbankName || d.bankName || defaults.unionbank.accountName,
+            accountNumber: d.unionbankNumber || d.bankNumber || "",
+            qrImageUrl: d.unionbankQrUrl || d.qrImageUrl || null
+          }
+        });
+      }
+    } catch (err) {
+      console.warn("Firestore paymentSettings fallback failed:", err);
+    }
+
+    return defaults;
+  })();
+
+  inflightPaymentSettingsPromise = runner.finally(() => {
+    inflightPaymentSettingsPromise = null;
+  });
+  return inflightPaymentSettingsPromise;
 }
 
 /**

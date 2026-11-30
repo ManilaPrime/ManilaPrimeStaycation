@@ -49,8 +49,13 @@ import {
 let currentAdminUser = null;
 let currentUnitsList = [];
 let currentBookingsList = [];
+let currentBookingsById = new Map();
 let currentBookingPaymentsMap = new Map();
 let activeBookingFilter = "all";
+let activeBookingSearch = "";
+let bookingVisibleLimit = 50;
+let bookingRenderRaf = 0;
+let paymentSettingsLoadedOnce = false;
 let currentChatsList = [];
 let activeChatId = null;
 let activeProofBooking = null;
@@ -808,6 +813,14 @@ function renderModalGallery() {
 // ========================================================
 // 4. BOOKINGS & OPTION A PAYMENT APPROVAL
 // ========================================================
+function scheduleBookingsRender() {
+  if (bookingRenderRaf) return;
+  bookingRenderRaf = requestAnimationFrame(() => {
+    bookingRenderRaf = 0;
+    renderBookingsTable(activeBookingFilter);
+  });
+}
+
 function listenToBookingPayments() {
   const paymentsRef = collection(db, "booking-payments");
   onSnapshot(paymentsRef, (snap) => {
@@ -815,16 +828,18 @@ function listenToBookingPayments() {
     for (const d of snap.docs) {
       const p = { id: d.id, ...d.data() };
       if (!p.bookingId || String(p.status || "").toLowerCase() === "rejected") continue;
+      const ts = new Date(p.paidAt || p.createdAt || 0).getTime() || 0;
+      p._ts = ts;
       const list = grouped.get(p.bookingId) || [];
       list.push(p);
       grouped.set(p.bookingId, list);
     }
     for (const [bId, list] of grouped.entries()) {
-      list.sort((a, b) => new Date(b.paidAt || b.createdAt || 0) - new Date(a.paidAt || a.createdAt || 0));
+      list.sort((a, b) => b._ts - a._ts);
       grouped.set(bId, list);
     }
     currentBookingPaymentsMap = grouped;
-    renderBookingsTable(activeBookingFilter);
+    scheduleBookingsRender();
   }, (err) => {
     console.warn("Booking payments listener error:", err);
   });
@@ -845,6 +860,9 @@ function getPaymentMethodBadgeHtml(method) {
   return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(raw)}</span>`;
 }
 
+const ADMIN_DATE_FMT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const ADMIN_TIME_FMT = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+
 function formatPaymentSentParts(value) {
   if (!value) return { dateLabel: "Not sent yet", timeLabel: "" };
   const raw = value?.toDate ? value.toDate() : new Date(value);
@@ -852,8 +870,8 @@ function formatPaymentSentParts(value) {
     return { dateLabel: String(value), timeLabel: "" };
   }
   return {
-    dateLabel: raw.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-    timeLabel: raw.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+    dateLabel: ADMIN_DATE_FMT.format(raw),
+    timeLabel: ADMIN_TIME_FMT.format(raw),
   };
 }
 
@@ -941,7 +959,18 @@ function resolveBookingLatestPaymentSummary(b) {
 function listenToBookings() {
   const bookingsRef = collection(db, "bookings");
   onSnapshot(bookingsRef, (snap) => {
-    currentBookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const byId = new Map();
+    currentBookingsList = snap.docs.map(d => {
+      const data = d.data();
+      const item = {
+        id: d.id,
+        ...data,
+        _createdMs: new Date(data.createdAt || 0).getTime() || 0,
+      };
+      byId.set(d.id, item);
+      return item;
+    });
+    currentBookingsById = byId;
 
     // Exclude blocked dates from booking badge counts
     const nonBlocked = currentBookingsList.filter(b => b.status !== "blocked" && b.bookingType !== "blocked");
@@ -961,11 +990,42 @@ function listenToBookings() {
       }
     }
 
-    renderBookingsTable(activeBookingFilter);
+    scheduleBookingsRender();
     renderBlockedDatesSection();
   }, (err) => {
     console.warn("Bookings listener error:", err);
   });
+}
+
+async function quickApproveBookingById(bId) {
+  try {
+    const paymentsQuery = query(collection(db, "booking-payments"), where("bookingId", "==", bId));
+    const pSnap = await getDocs(paymentsQuery);
+    let verifiedSum = 0;
+    for (const pDoc of pSnap.docs) {
+      await updateDoc(pDoc.ref, {
+        status: "Paid",
+        paymentStatus: "Paid",
+        verifiedAt: serverTimestamp()
+      });
+      verifiedSum += Number(pDoc.data().amount) || 0;
+    }
+    const bDoc = currentBookingsById.get(bId);
+    const totalAmt = Number(bDoc?.totalAmount || 0);
+    if (pSnap.empty && totalAmt > 0) verifiedSum = totalAmt;
+    const nextStatus = (totalAmt > 0 && verifiedSum >= totalAmt) ? "Paid" : (verifiedSum > 0 ? "Partial" : "Paid");
+    await updateDoc(doc(db, "bookings", bId), {
+      status: "confirmed",
+      paymentStatus: nextStatus,
+      paidTotal: verifiedSum,
+      balance: Math.max(0, totalAmt - verifiedSum),
+      "bookingPayment.status": nextStatus,
+      updatedAt: serverTimestamp()
+    });
+    showToast("Booking Approved!", "success");
+  } catch (e) {
+    alert("Approval failed: " + e.message);
+  }
 }
 
 function setupBookingEvents() {
@@ -980,9 +1040,67 @@ function setupBookingEvents() {
       btn.classList.remove("bg-gray-200", "text-gray-700");
 
       activeBookingFilter = btn.getAttribute("data-filter") || "all";
+      bookingVisibleLimit = 50;
       renderBookingsTable(activeBookingFilter);
     };
   });
+
+  const searchInput = document.getElementById("admin-bookings-search");
+  if (searchInput) {
+    let searchTimer = 0;
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        activeBookingSearch = searchInput.value.trim().toLowerCase();
+        bookingVisibleLimit = 50;
+        renderBookingsTable(activeBookingFilter);
+      }, 120);
+    });
+  }
+
+  const loadMoreBtn = document.getElementById("admin-bookings-load-more-btn");
+  if (loadMoreBtn) {
+    loadMoreBtn.onclick = () => {
+      bookingVisibleLimit += 50;
+      renderBookingsTable(activeBookingFilter);
+    };
+  }
+
+  // Event delegation on bookings table body (O(1) click handling across 1,000+ rows)
+  const tbody = document.getElementById("admin-bookings-table-body");
+  if (tbody) {
+    tbody.onclick = (e) => {
+      const approveBtn = e.target.closest(".quick-approve-btn");
+      if (approveBtn) {
+        e.stopPropagation();
+        const bId = approveBtn.getAttribute("data-id");
+        if (bId) quickApproveBookingById(bId);
+        return;
+      }
+      const proofBtn = e.target.closest(".inspect-proof-btn");
+      if (proofBtn) {
+        e.stopPropagation();
+        const bId = proofBtn.getAttribute("data-id");
+        const found = bId ? currentBookingsById.get(bId) : null;
+        if (found) openProofModal(found);
+        return;
+      }
+      const detailsBtn = e.target.closest(".view-booking-details-btn");
+      if (detailsBtn) {
+        e.stopPropagation();
+        const bId = detailsBtn.getAttribute("data-id");
+        const found = bId ? currentBookingsById.get(bId) : null;
+        if (found) openAdminBookingModal(found);
+        return;
+      }
+      const row = e.target.closest(".booking-row");
+      if (row) {
+        const bId = row.getAttribute("data-id");
+        const found = bId ? currentBookingsById.get(bId) : null;
+        if (found) openAdminBookingModal(found);
+      }
+    };
+  }
 
   // Sync Calendars Button
   const syncCalendarsBtn = document.getElementById("admin-sync-calendars-btn");
@@ -1121,10 +1239,25 @@ function renderBookingsTable(filter = activeBookingFilter) {
     filtered = activeBookingsList.filter(b => b.status === "cancelled");
   }
 
-  // Sort by createdAt desc
-  filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  // Sort using precomputed timestamps
+  filtered.sort((a, b) => (b._createdMs || 0) - (a._createdMs || 0));
 
-  if (filtered.length === 0) {
+  if (activeBookingSearch) {
+    const term = activeBookingSearch;
+    filtered = filtered.filter((b) => {
+      const paySummary = resolveBookingLatestPaymentSummary(b);
+      const haystack = `${b.id || ""} ${b.unitName || ""} ${b.unitId || ""} ${b.guestFirstName || ""} ${b.guestLastName || ""} ${b.guestPhone || ""} ${b.guestEmail || ""} ${paySummary.refNum || ""} ${b.source || ""}`.toLowerCase();
+      return haystack.includes(term);
+    });
+  }
+
+  const totalFiltered = filtered.length;
+  const paginationBar = document.getElementById("admin-bookings-pagination");
+  const countLabel = document.getElementById("admin-bookings-count-label");
+  const loadMoreBtn = document.getElementById("admin-bookings-load-more-btn");
+
+  if (totalFiltered === 0) {
+    if (paginationBar) paginationBar.classList.add("hidden");
     tbody.innerHTML = `
       <tr>
         <td colspan="9" class="py-12 text-center text-gray-400 text-xs">
@@ -1135,7 +1268,18 @@ function renderBookingsTable(filter = activeBookingFilter) {
     return;
   }
 
-  tbody.innerHTML = filtered.map(b => {
+  const visibleRows = filtered.slice(0, bookingVisibleLimit);
+  if (paginationBar) {
+    paginationBar.classList.remove("hidden");
+    if (countLabel) {
+      countLabel.textContent = `Showing ${visibleRows.length} of ${totalFiltered} bookings`;
+    }
+    if (loadMoreBtn) {
+      loadMoreBtn.classList.toggle("hidden", visibleRows.length >= totalFiltered);
+    }
+  }
+
+  tbody.innerHTML = visibleRows.map(b => {
     const isPending = b.status === "pending" || b.paymentStatus === "Pending Verification";
     const paySummary = resolveBookingLatestPaymentSummary(b);
     const refNum = paySummary.refNum;
@@ -1191,7 +1335,7 @@ function renderBookingsTable(filter = activeBookingFilter) {
         <td class="py-3 px-4 text-xs">
           ${hasProofImg ? `
             <button type="button" class="inspect-proof-btn group relative inline-flex flex-col items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 hover:border-yellow shadow-xs" data-id="${b.id}" title="View Payment Proof Image">
-              <img src="${escapeHtml(paySummary.receiptUrl)}" alt="Payment Proof" class="w-14 h-14 object-cover rounded-lg" />
+              <img loading="lazy" decoding="async" src="${escapeHtml(paySummary.receiptUrl)}" alt="Payment Proof" class="w-14 h-14 object-cover rounded-lg" />
               <span class="text-[10px] font-semibold text-blue-600 group-hover:underline">View</span>
             </button>
           ` : `<span class="text-[11px] text-gray-400 italic">No image</span>`}
@@ -1209,67 +1353,6 @@ function renderBookingsTable(filter = activeBookingFilter) {
       </tr>
     `;
   }).join("");
-
-  tbody.querySelectorAll(".booking-row").forEach(row => {
-    row.onclick = (e) => {
-      if (e.target.closest("button, a")) return;
-      const bId = row.getAttribute("data-id");
-      const found = currentBookingsList.find(b => b.id === bId);
-      if (found) openAdminBookingModal(found);
-    };
-  });
-
-  tbody.querySelectorAll(".inspect-proof-btn").forEach(btn => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      const bId = btn.getAttribute("data-id");
-      const found = currentBookingsList.find(b => b.id === bId);
-      if (found) openProofModal(found);
-    };
-  });
-
-  tbody.querySelectorAll(".view-booking-details-btn").forEach(btn => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      const bId = btn.getAttribute("data-id");
-      const found = currentBookingsList.find(b => b.id === bId);
-      if (found) openAdminBookingModal(found);
-    };
-  });
-
-  tbody.querySelectorAll(".quick-approve-btn").forEach(btn => {
-    btn.onclick = async () => {
-      const bId = btn.getAttribute("data-id");
-      try {
-        const paymentsQuery = query(collection(db, "booking-payments"), where("bookingId", "==", bId));
-        const pSnap = await getDocs(paymentsQuery);
-        let verifiedSum = 0;
-        for (const pDoc of pSnap.docs) {
-          await updateDoc(pDoc.ref, {
-            status: "Paid",
-            paymentStatus: "Paid",
-            verifiedAt: serverTimestamp()
-          });
-          verifiedSum += Number(pDoc.data().amount) || 0;
-        }
-        const bDoc = currentBookingsList.find(x => x.id === bId);
-        const totalAmt = Number(bDoc?.totalAmount || 0);
-        if (pSnap.empty && totalAmt > 0) verifiedSum = totalAmt;
-        const nextStatus = (totalAmt > 0 && verifiedSum >= totalAmt) ? "Paid" : (verifiedSum > 0 ? "Partial" : "Paid");
-        await updateDoc(doc(db, "bookings", bId), {
-          status: "confirmed",
-          paymentStatus: nextStatus,
-          paidTotal: verifiedSum,
-          balance: Math.max(0, totalAmt - verifiedSum),
-          "bookingPayment.status": nextStatus,
-          updatedAt: serverTimestamp()
-        });
-        showToast("Booking Approved!", "success");
-      } catch (e) {
-        alert("Approval failed: " + e.message);
-      }
-    };
-  });
 }
 
 function openProofModal(booking, specificPayment = null) {
@@ -1660,6 +1743,7 @@ async function loadPaymentSettings() {
     if (!data) return;
 
     adminPaymentSettingsCache = data;
+    paymentSettingsLoadedOnce = true;
     adminPaymentMethodsList = getAdminPaymentMethodsList();
     renderAdminPaymentMethodsForm();
     if (typeof window.__updateAdminMopBox === "function") window.__updateAdminMopBox();
@@ -1913,7 +1997,7 @@ function setupAdminBookingModalEvents() {
         addForm.reset();
         if (toggleCheck) toggleCheck.checked = false;
         addForm.classList.add("hidden");
-        await openAdminBookingModal(activeAdminModalBooking);
+        await openAdminBookingModal(activeAdminModalBooking, true);
       } catch (err) {
         alert("Payment error: " + err.message);
       } finally {
@@ -1923,9 +2007,8 @@ function setupAdminBookingModalEvents() {
   }
 }
 
-async function openAdminBookingModal(booking) {
+async function openAdminBookingModal(booking, forceRefreshPayments = false) {
   activeAdminModalBooking = booking;
-  await loadPaymentSettings();
   if (typeof window.__updateAdminMopBox === "function") window.__updateAdminMopBox();
 
   const modal = document.getElementById("admin-booking-modal");
@@ -1958,9 +2041,21 @@ async function openAdminBookingModal(booking) {
     });
   }
 
-  const q = query(collection(db, "booking-payments"), where("bookingId", "==", booking.id));
-  const snap = await getDocs(q);
-  const payments = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => String(p.status || "").toLowerCase() !== "rejected");
+  // Open immediately using live in-memory snapshot data (zero network lag)
+  modal?.classList.remove("hidden");
+
+  if (!paymentSettingsLoadedOnce) {
+    loadPaymentSettings().then(() => {
+      if (typeof window.__updateAdminMopBox === "function") window.__updateAdminMopBox();
+    });
+  }
+
+  let payments = currentBookingPaymentsMap.get(booking.id) || [];
+  if (forceRefreshPayments) {
+    const q = query(collection(db, "booking-payments"), where("bookingId", "==", booking.id));
+    const snap = await getDocs(q);
+    payments = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => String(p.status || "").toLowerCase() !== "rejected");
+  }
 
   let verifiedPaid = 0;
   for (const p of payments) {
@@ -2109,7 +2204,7 @@ async function openAdminBookingModal(booking) {
             body: JSON.stringify({ action: "verify" })
           });
           showToast("Payment verified!", "success");
-          await openAdminBookingModal(booking);
+          await openAdminBookingModal(booking, true);
         } catch (err) {
           alert("Verify failed: " + err.message);
         }

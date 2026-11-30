@@ -79,6 +79,7 @@ function renderUnits() {
         <div class="relative aspect-[4/3] overflow-hidden bg-gray-100">
           <img 
             loading="lazy" 
+            decoding="async"
             src="${coverImg}" 
             alt="${unit.name}" 
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
