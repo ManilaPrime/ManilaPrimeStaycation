@@ -7,14 +7,24 @@ import {
   checkDateConflict, 
   submitWebsiteBooking, 
   submitPaymentProof,
+  getPaymentSettings,
   compressImageToWebP
 } from "./firebase-app.js";
+import {
+  getWebsiteNightlyRate,
+  calculateWebsiteBookingPricing,
+  normalizeAdditionalGuests,
+  syncAdultsForNamedGuests,
+} from "./website-pricing.js";
 
 let selectedUnit = null;
 let occupiedDates = []; // [{start, end, source}]
 let checkInDate = null;
 let checkOutDate = null;
 let selectedDates = [];
+let selectedPaymentMethod = "GCash";
+let paymentSettingsCache = null;
+let additionalGuests = []; // [{ firstName, lastName }]
 
 let calendarMonth = new Date().getMonth();
 let calendarYear = new Date().getFullYear();
@@ -51,11 +61,16 @@ export async function initBookingSection() {
   if (units.length > 0) {
     unitSelect.innerHTML = units.map((u, i) => `
       <option value="${u.id}" ${i === 0 ? "selected" : ""}>
-        ${u.name} — ₱${(u.rate || 1899).toLocaleString()}/night
+        ${u.name} — ₱${getWebsiteNightlyRate(u).toLocaleString()}/night
       </option>
     `).join("");
 
     onUnitChanged(units[0]);
+  } else {
+    const unitNameEl = document.getElementById("cal-selected-unit-name");
+    const unitRateEl = document.getElementById("cal-selected-unit-rate");
+    if (unitNameEl) unitNameEl.textContent = "No units available";
+    if (unitRateEl) unitRateEl.textContent = "—";
   }
 
   unitSelect.addEventListener("change", () => {
@@ -92,7 +107,23 @@ export async function initBookingSection() {
   const adultsInput = document.getElementById("booking-adults");
   const childrenInput = document.getElementById("booking-children");
   if (adultsInput) adultsInput.addEventListener("input", updatePriceBreakdown);
-  if (childrenInput) childrenInput.addEventListener("input", updatePriceBreakdown);
+  if (childrenInput) {
+    childrenInput.addEventListener("input", () => {
+      syncNamedGuestsPax(false);
+    });
+  }
+
+  // Additional Guests ("+ Add Guest")
+  const addGuestBtn = document.getElementById("add-guest-btn");
+  if (addGuestBtn) {
+    addGuestBtn.addEventListener("click", () => {
+      additionalGuests.push({ firstName: "", lastName: "" });
+      renderAdditionalGuestsRows();
+      syncNamedGuestsPax(false);
+    });
+  }
+  renderAdditionalGuestsRows();
+  syncNamedGuestsPax(false);
 
   // Booking Form Submission
   const bookingForm = document.getElementById("direct-booking-form");
@@ -105,6 +136,125 @@ export async function initBookingSection() {
   if (paymentProofForm) {
     paymentProofForm.addEventListener("submit", handlePaymentProofSubmission);
   }
+
+  // Load synced recipient payment details (dynamic payment modes)
+  paymentSettingsCache = await getPaymentSettings();
+  renderRecipientPaymentChannel();
+
+  const copyBtn = document.getElementById("copy-account-number-btn");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      const numEl = document.getElementById("display-gcash-number");
+      const val = numEl?.textContent?.trim();
+      if (!val || val === "Not set") return;
+      try {
+        await navigator.clipboard.writeText(val);
+        const oldText = copyBtn.textContent;
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = oldText; }, 1500);
+      } catch (_) {}
+    });
+  }
+
+  const receiptInput = document.getElementById("payment-receipt-file");
+  if (receiptInput) {
+    receiptInput.addEventListener("change", () => {
+      const box = document.getElementById("payment-receipt-preview-box");
+      const img = document.getElementById("payment-receipt-preview-img");
+      const f = receiptInput.files?.[0];
+      if (f && box && img) {
+        img.src = URL.createObjectURL(f);
+        box.classList.remove("hidden");
+      } else if (box) {
+        box.classList.add("hidden");
+      }
+    });
+  }
+}
+
+function getEnabledWebsitePaymentMethods(settings) {
+  const s = settings || {};
+  if (Array.isArray(s.methods) && s.methods.length > 0) {
+    const enabled = s.methods.filter((m) => m && m.enabled !== false);
+    if (enabled.length > 0) return enabled;
+  }
+  return [
+    {
+      id: "gcash",
+      label: "GCash",
+      accountName: s.gcash?.accountName || s.gcashName || "",
+      accountNumber: s.gcash?.accountNumber || s.gcashNumber || "",
+      qrImageUrl: s.gcash?.qrImageUrl || s.gcashQrUrl || null,
+      enabled: true,
+    },
+    {
+      id: "unionbank",
+      label: "UnionBank",
+      accountName: s.unionbank?.accountName || s.unionbankName || "",
+      accountNumber: s.unionbank?.accountNumber || s.unionbankNumber || s.bankNumber || "",
+      qrImageUrl: s.unionbank?.qrImageUrl || s.unionbankQrUrl || s.qrImageUrl || null,
+      enabled: true,
+    },
+  ];
+}
+
+function renderRecipientPaymentChannel() {
+  const methods = getEnabledWebsitePaymentMethods(paymentSettingsCache);
+  const currentNorm = String(selectedPaymentMethod || "").trim().toLowerCase();
+  let activeChannel = methods.find(
+    (m) =>
+      m.label.toLowerCase() === currentNorm ||
+      m.id.toLowerCase() === currentNorm ||
+      (currentNorm && (currentNorm.includes(m.id.toLowerCase()) || m.label.toLowerCase().includes(currentNorm)))
+  );
+  if (!activeChannel) {
+    activeChannel = methods[0];
+    if (activeChannel) selectedPaymentMethod = activeChannel.label;
+  }
+
+  const tabsContainer = document.getElementById("mop-tabs-container");
+  if (tabsContainer) {
+    tabsContainer.innerHTML = "";
+    methods.forEach((m) => {
+      const isSelected = activeChannel && activeChannel.id === m.id;
+      const isGcash = m.label.toLowerCase().includes("gcash");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = isSelected
+        ? isGcash
+          ? "px-4 py-2.5 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-800 font-bold text-xs flex items-center justify-center gap-2 transition-all"
+          : "px-4 py-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-bold text-xs flex items-center justify-center gap-2 transition-all"
+        : "px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 font-bold text-xs flex items-center justify-center gap-2 transition-all";
+      const iconEl = document.createElement("i");
+      iconEl.className = isGcash ? "fas fa-mobile-alt" : "fas fa-university";
+      const labelEl = document.createElement("span");
+      labelEl.textContent = m.label;
+      btn.appendChild(iconEl);
+      btn.appendChild(labelEl);
+      btn.addEventListener("click", () => {
+        selectedPaymentMethod = m.label;
+        renderRecipientPaymentChannel();
+      });
+      tabsContainer.appendChild(btn);
+    });
+  }
+
+  const label = activeChannel?.label || "GCash";
+  const mopLabel = document.getElementById("display-mop-label");
+  const numLabel = document.getElementById("display-number-label");
+  const nameEl = document.getElementById("display-gcash-name");
+  const numEl = document.getElementById("display-gcash-number");
+  const qrImg = document.getElementById("display-payment-qr-img");
+  const qrCap = document.getElementById("display-qr-caption");
+
+  if (mopLabel) mopLabel.textContent = `${label} Account Name:`;
+  if (numLabel) numLabel.textContent = `${label} Account / Number:`;
+  if (nameEl) nameEl.textContent = activeChannel?.accountName || "Not set";
+  if (numEl) numEl.textContent = activeChannel?.accountNumber || "Not set";
+  if (qrCap) qrCap.textContent = `Scan ${label} QR Code`;
+  if (qrImg) {
+    qrImg.src = activeChannel?.qrImageUrl || "mp.png";
+  }
 }
 
 async function onUnitChanged(unit) {
@@ -116,7 +266,7 @@ async function onUnitChanged(unit) {
   const unitNameEl = document.getElementById("cal-selected-unit-name");
   const unitRateEl = document.getElementById("cal-selected-unit-rate");
   if (unitNameEl) unitNameEl.textContent = unit.name;
-  if (unitRateEl) unitRateEl.textContent = `₱${(unit.rate || 1899).toLocaleString()} / night`;
+  if (unitRateEl) unitRateEl.textContent = `₱${getWebsiteNightlyRate(unit).toLocaleString()} / night`;
 
   // Fetch occupied dates for this unit (direct + airbnb/external)
   showCalendarLoading(true);
@@ -162,7 +312,12 @@ export function renderCalendar() {
     dayBtn.setAttribute("data-date", dateStr);
 
     const isPast = dateStr < todayStr;
-    const isBooked = isDateBooked(dateStr);
+    const matchedRange = getMatchedOccupiedRange(dateStr);
+    const isBooked = Boolean(matchedRange);
+    const isBlockedRange =
+      matchedRange?.source === "blocked" ||
+      matchedRange?.status === "blocked" ||
+      matchedRange?.bookingType === "blocked";
     const isSelected = selectedDates.includes(dateStr);
     const isCheckIn = dateStr === checkInDate;
     const isCheckOut = dateStr === checkOutDate;
@@ -172,6 +327,11 @@ export function renderCalendar() {
     if (isPast) {
       dayBtn.className = baseClass + "text-gray-300 bg-gray-50 cursor-not-allowed";
       dayBtn.disabled = true;
+    } else if (isBlockedRange) {
+      dayBtn.className = baseClass + "text-slate-500 bg-slate-100 border border-dashed border-slate-300 cursor-not-allowed";
+      dayBtn.disabled = true;
+      dayBtn.title = "Dates unavailable";
+      dayBtn.innerHTML = `<span>${day}</span><span class="text-[9px] text-slate-600 font-bold uppercase tracking-tighter">Unavail</span>`;
     } else if (isBooked) {
       dayBtn.className = baseClass + "text-red-400 bg-red-50/70 border border-red-100 cursor-not-allowed";
       dayBtn.disabled = true;
@@ -191,14 +351,18 @@ export function renderCalendar() {
   }
 }
 
-function isDateBooked(dateStr) {
+function getMatchedOccupiedRange(dateStr) {
   const current = new Date(dateStr);
-  return occupiedDates.some(range => {
+  return occupiedDates.find(range => {
     const start = new Date(range.start);
     const end = new Date(range.end);
     // Guest leaves on end date morning, so start <= current < end is blocked
     return current >= start && current < end;
-  });
+  }) || null;
+}
+
+function isDateBooked(dateStr) {
+  return Boolean(getMatchedOccupiedRange(dateStr));
 }
 
 function handleDateClick(dateStr) {
@@ -252,31 +416,29 @@ function updatePriceBreakdown() {
 
   const checkin = new Date(checkInDate);
   const checkout = new Date(checkOutDate);
-  const nights = Math.max(1, Math.round((checkout - checkin) / (1000 * 60 * 60 * 24)));
 
   const adults = parseInt(document.getElementById("booking-adults")?.value || "2", 10);
   const children = parseInt(document.getElementById("booking-children")?.value || "0", 10);
-  const totalGuests = adults + children;
 
-  const baseOccupancy = selectedUnit.baseOccupancy || 2;
-  const extraGuestFee = selectedUnit.extraGuestFee || 350;
-  const extraGuestsCount = Math.max(0, totalGuests - baseOccupancy);
-  const totalExtraGuestCost = extraGuestsCount * extraGuestFee * nights;
-
-  const baseCost = nights * (selectedUnit.rate || 1899);
-  const totalCost = baseCost + totalExtraGuestCost;
+  const pricing = calculateWebsiteBookingPricing({
+    unit: selectedUnit,
+    checkinDate: checkInDate,
+    checkoutDate: checkOutDate,
+    adults,
+    children,
+  });
 
   if (summaryBox) summaryBox.classList.remove("hidden");
   if (checkinDisplay) checkinDisplay.textContent = formatDateNice(checkin);
   if (checkoutDisplay) checkoutDisplay.textContent = formatDateNice(checkout);
-  if (nightsDisplay) nightsDisplay.textContent = `${nights} night${nights > 1 ? "s" : ""}`;
-  if (baseRateDisplay) baseRateDisplay.textContent = `₱${baseCost.toLocaleString()}`;
+  if (nightsDisplay) nightsDisplay.textContent = `${pricing.nights} night${pricing.nights > 1 ? "s" : ""}`;
+  if (baseRateDisplay) baseRateDisplay.textContent = `₱${(pricing.websiteNightlyRate * pricing.nights).toLocaleString()}`;
   if (extraGuestDisplay) {
-    extraGuestDisplay.textContent = extraGuestsCount > 0 
-      ? `+₱${totalExtraGuestCost.toLocaleString()} (${extraGuestsCount} extra)` 
+    extraGuestDisplay.textContent = pricing.extraPax > 0
+      ? `+₱${pricing.extraGuestTotal.toLocaleString()} (${pricing.extraPax} extra)`
       : "₱0";
   }
-  if (totalAmountDisplay) totalAmountDisplay.textContent = `₱${totalCost.toLocaleString()}`;
+  if (totalAmountDisplay) totalAmountDisplay.textContent = `₱${pricing.totalAmount.toLocaleString()}`;
 }
 
 function formatDateNice(dateObj) {
@@ -314,17 +476,22 @@ async function handleBookingSubmission(e) {
     const lastName = document.getElementById("booking-last-name").value.trim();
     const email = document.getElementById("booking-email").value.trim();
     const phone = document.getElementById("booking-phone").value.trim();
-    const adults = parseInt(document.getElementById("booking-adults").value, 10) || 2;
+    const sanitizedAdditionalGuests = normalizeAdditionalGuests(additionalGuests);
     const children = parseInt(document.getElementById("booking-children").value, 10) || 0;
+    const rawAdults = parseInt(document.getElementById("booking-adults").value, 10) || 2;
+    const adults =
+      sanitizedAdditionalGuests.length > 0
+        ? syncAdultsForNamedGuests(children, sanitizedAdditionalGuests)
+        : rawAdults;
     const specialRequests = document.getElementById("booking-requests")?.value.trim() || "";
 
-    const checkin = new Date(checkInDate);
-    const checkout = new Date(checkOutDate);
-    const totalNights = Math.max(1, Math.round((checkout - checkin) / (1000 * 60 * 60 * 24)));
-    const baseOccupancy = selectedUnit.baseOccupancy || 2;
-    const extraFee = selectedUnit.extraGuestFee || 350;
-    const extraGuests = Math.max(0, (adults + children) - baseOccupancy);
-    const totalAmount = (totalNights * (selectedUnit.rate || 1899)) + (extraGuests * extraFee * totalNights);
+    const pricing = calculateWebsiteBookingPricing({
+      unit: selectedUnit,
+      checkinDate: checkInDate,
+      checkoutDate: checkOutDate,
+      adults,
+      children,
+    });
 
     const turnstileToken = document.querySelector('[name="cf-turnstile-response"]')?.value || "";
 
@@ -335,12 +502,18 @@ async function handleBookingSubmission(e) {
       guestLastName: lastName,
       guestEmail: email,
       guestPhone: phone,
+      additionalGuests: sanitizedAdditionalGuests,
       checkinDate: checkInDate,
       checkoutDate: checkOutDate,
       adults,
       children,
-      nightlyRate: selectedUnit.rate || 1899,
-      totalAmount,
+      unitBasePrice: pricing.unitBasePrice,
+      nightlyRate: pricing.websiteNightlyRate,
+      pricePerNight: pricing.websiteNightlyRate,
+      baseRevenue: pricing.baseRevenue,
+      ownerSurplus: pricing.ownerSurplus,
+      websiteDevShare: pricing.websiteDevShare,
+      totalAmount: pricing.totalAmount,
       specialRequests,
       turnstileToken
     };
@@ -348,7 +521,7 @@ async function handleBookingSubmission(e) {
     const res = await submitWebsiteBooking(bookingPayload);
 
     // Switch view to Step 2: Payment Instructions
-    showPaymentStep(res.bookingId, bookingPayload);
+    showPaymentStep(res.bookingId, res.booking || bookingPayload);
 
   } catch (err) {
     console.error("Booking submission error:", err);
@@ -378,16 +551,26 @@ function showPaymentStep(bookingId, booking) {
 
   // Populate reference & amounts
   const refDisplay = document.getElementById("payment-booking-ref");
+  const paidDisplay = document.getElementById("payment-paid-amount");
   const amountDisplay = document.getElementById("payment-total-amount");
   const unitDisplay = document.getElementById("payment-unit-name");
   const datesDisplay = document.getElementById("payment-dates");
   const hiddenIdInput = document.getElementById("payment-booking-id");
 
+  const paid = Number(booking.paidTotal || 0);
+  const balance = Math.max(0, Number(booking.totalAmount || 0) - paid);
   if (refDisplay) refDisplay.textContent = bookingId;
-  if (amountDisplay) amountDisplay.textContent = `₱${booking.totalAmount.toLocaleString()}`;
+  if (paidDisplay) paidDisplay.textContent = `₱${paid.toLocaleString()}`;
+  if (amountDisplay) amountDisplay.textContent = `₱${balance.toLocaleString()}`;
   if (unitDisplay) unitDisplay.textContent = booking.unitName;
   if (datesDisplay) datesDisplay.textContent = `${booking.checkinDate} to ${booking.checkoutDate}`;
   if (hiddenIdInput) hiddenIdInput.value = bookingId;
+
+  // Refresh latest payment settings before rendering MOP
+  getPaymentSettings().then((s) => {
+    paymentSettingsCache = s;
+    renderRecipientPaymentChannel();
+  }).catch(() => {});
 }
 
 /**
@@ -405,10 +588,14 @@ async function handlePaymentProofSubmission(e) {
     alert("Please provide the transaction reference number from your payment receipt.");
     return;
   }
+  if (!fileInput || !fileInput.files || !fileInput.files[0]) {
+    alert("Please upload a screenshot proof of your payment.");
+    return;
+  }
 
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Submitting Payment Reference...`;
+    submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Submitting Payment Proof...`;
   }
 
   try {
@@ -423,7 +610,7 @@ async function handlePaymentProofSubmission(e) {
 
     const phone = currentBookingContext?.guestPhone || "";
     const email = currentBookingContext?.guestEmail || "";
-    await submitPaymentProof(bookingId, refNumber, receiptDataUrl, "GCash", phone, email);
+    await submitPaymentProof(bookingId, refNumber, receiptDataUrl, selectedPaymentMethod, phone, email);
 
     // Show Success screen
     const paymentStep = document.getElementById("booking-step-payment");
@@ -450,5 +637,79 @@ function readFileAsBase64(file) {
     reader.onload = () => resolve(reader.result);
     reader.onerror = reject;
     reader.readAsDataURL(file);
+  });
+}
+
+function syncNamedGuestsPax(forceSync) {
+  const adultsEl = document.getElementById("booking-adults");
+  const childrenEl = document.getElementById("booking-children");
+  const summaryEl = document.getElementById("booking-pax-summary");
+  const safeChildren = Math.max(0, parseInt(childrenEl?.value || "0", 10) || 0);
+  const validExtras = normalizeAdditionalGuests(additionalGuests);
+  const namedCount = 1 + validExtras.length;
+
+  if (summaryEl) {
+    summaryEl.textContent =
+      validExtras.length > 0
+        ? `Named guests: ${namedCount} pax (1 primary + ${validExtras.length} additional)`
+        : "Named guests: 1 (booker)";
+  }
+
+  if (adultsEl && (forceSync || validExtras.length > 0)) {
+    adultsEl.value = String(syncAdultsForNamedGuests(safeChildren, validExtras));
+  }
+
+  updatePriceBreakdown();
+}
+
+function renderAdditionalGuestsRows() {
+  const listEl = document.getElementById("additional-guests-list");
+  if (!listEl) return;
+  listEl.innerHTML = "";
+
+  additionalGuests.forEach((guest, idx) => {
+    const row = document.createElement("div");
+    row.className = "grid grid-cols-[1fr_1fr_auto] gap-2 items-center";
+
+    const firstInput = document.createElement("input");
+    firstInput.type = "text";
+    firstInput.placeholder = `Guest ${idx + 2} First Name *`;
+    firstInput.required = true;
+    firstInput.value = guest.firstName || "";
+    firstInput.className =
+      "w-full bg-white border border-gray-200 focus:border-yellow rounded-lg px-2.5 py-1.5 text-xs text-charcoal outline-none";
+    firstInput.addEventListener("input", (e) => {
+      additionalGuests[idx].firstName = e.target.value;
+      syncNamedGuestsPax(true);
+    });
+
+    const lastInput = document.createElement("input");
+    lastInput.type = "text";
+    lastInput.placeholder = `Guest ${idx + 2} Last Name *`;
+    lastInput.required = true;
+    lastInput.value = guest.lastName || "";
+    lastInput.className =
+      "w-full bg-white border border-gray-200 focus:border-yellow rounded-lg px-2.5 py-1.5 text-xs text-charcoal outline-none";
+    lastInput.addEventListener("input", (e) => {
+      additionalGuests[idx].lastName = e.target.value;
+      syncNamedGuestsPax(true);
+    });
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.title = "Remove guest";
+    removeBtn.className =
+      "px-2 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold";
+    removeBtn.innerHTML = `<i class="fas fa-times"></i>`;
+    removeBtn.addEventListener("click", () => {
+      additionalGuests.splice(idx, 1);
+      renderAdditionalGuestsRows();
+      syncNamedGuestsPax(true);
+    });
+
+    row.appendChild(firstInput);
+    row.appendChild(lastInput);
+    row.appendChild(removeBtn);
+    listEl.appendChild(row);
   });
 }

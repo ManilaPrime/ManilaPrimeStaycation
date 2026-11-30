@@ -115,8 +115,8 @@ export async function getUnitsCatalog(forceRefresh = false) {
     if (cached) return JSON.parse(cached);
   }
 
-  // Fallback defaults if database is empty or initial setup
-  return getDefaultUnits();
+  // Return empty list if Firestore and cache have no units
+  return [];
 }
 
 /**
@@ -142,11 +142,13 @@ export async function getUnitAvailability(unitId) {
     directSnap.forEach(docSnap => {
       const b = docSnap.data();
       if (b.status !== "cancelled" && b.checkinDate && b.checkoutDate) {
+        const isBlocked = b.status === "blocked" || b.bookingType === "blocked";
         occupiedRanges.push({
           start: b.checkinDate,
           end: b.checkoutDate,
-          source: b.source || "direct",
-          status: b.status || "confirmed"
+          source: isBlocked ? "blocked" : (b.source || "direct"),
+          status: b.status || "confirmed",
+          bookingType: b.bookingType || "booking"
         });
       }
     });
@@ -172,16 +174,6 @@ export async function getUnitAvailability(unitId) {
     });
   } catch (err) {
     console.error(`Error querying availability for unit ${unitId}:`, err);
-    // Fallback: try loading from static data file if exists
-    try {
-      const res = await fetch(`/data/${unitId}.json?v=${Date.now()}`);
-      if (res.ok) {
-        const staticBookings = await res.json();
-        return staticBookings;
-      }
-    } catch (e) {
-      console.warn("No static fallback found for", unitId);
-    }
   }
 
   return occupiedRanges;
@@ -234,10 +226,22 @@ export async function submitWebsiteBooking(bookingData) {
     } else if (response.status === 409) {
       const errJson = await response.json().catch(() => ({}));
       throw new Error(errJson.error || "Sorry, these dates were just reserved by another guest. Please select alternative dates or units.");
+    } else if (response.status === 429) {
+      const errJson = await response.json().catch(() => ({}));
+      throw new Error(errJson.error || "Too many booking requests. Please wait a moment and try again.");
+    } else if (response.status >= 400 && response.status < 500) {
+      const errJson = await response.json().catch(() => ({}));
+      throw new Error(errJson.error || "Booking request could not be completed. Please review your details.");
     }
   } catch (apiErr) {
-    // If it's a conflict error, rethrow immediately
-    if (apiErr.message && apiErr.message.includes("dates were just reserved")) {
+    // Rethrow client/rate-limit/conflict errors instead of falling back to Firestore
+    if (
+      apiErr.message &&
+      (apiErr.message.includes("dates were just reserved") ||
+        apiErr.message.includes("Too many") ||
+        apiErr.message.includes("could not be completed") ||
+        apiErr.message.includes("Security verification"))
+    ) {
       throw apiErr;
     }
     console.warn("Backend /website-booking endpoint unreachable, falling back to direct Firestore:", apiErr);
@@ -340,6 +344,55 @@ export async function submitPaymentProof(
 }
 
 /**
+ * Fetch synced Recipient Payment Details (GCash & UnionBank) from shared API or Firestore
+ */
+export async function getPaymentSettings() {
+  const defaults = {
+    gcash: { accountName: "", accountNumber: "", qrImageUrl: null },
+    unionbank: { accountName: "", accountNumber: "", qrImageUrl: null },
+    gcashName: "",
+    gcashNumber: "",
+    bankName: "UnionBank",
+    bankNumber: ""
+  };
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/payment-settings`);
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch (err) {
+    console.warn("API /payment-settings unreachable, checking Firestore fallback:", err);
+  }
+
+  try {
+    await ensureVisitorAuth();
+    const snap = await getDoc(doc(db, "config", "paymentSettings"));
+    if (snap.exists()) {
+      const d = snap.data();
+      return {
+        ...defaults,
+        ...d,
+        gcash: d.gcash || {
+          accountName: d.gcashName || defaults.gcash.accountName,
+          accountNumber: d.gcashNumber || defaults.gcash.accountNumber,
+          qrImageUrl: d.gcashQrUrl || null
+        },
+        unionbank: d.unionbank || {
+          accountName: d.unionbankName || d.bankName || defaults.unionbank.accountName,
+          accountNumber: d.unionbankNumber || d.bankNumber || "",
+          qrImageUrl: d.unionbankQrUrl || d.qrImageUrl || null
+        }
+      };
+    }
+  } catch (err) {
+    console.warn("Firestore paymentSettings fallback failed:", err);
+  }
+
+  return defaults;
+}
+
+/**
  * Client-side Canvas Image Compression:
  * Compresses any user-uploaded image to WebP under ~120KB before uploading to Firebase
  * Saves over 90% of Firebase Storage bandwidth and stays 100% cost-free!
@@ -401,110 +454,6 @@ export async function uploadUnitPhoto(file, unitId) {
   });
   
   return await getDownloadURL(snapshot.ref);
-}
-
-/**
- * Default fallback units if Firestore is not yet populated
- */
-function getDefaultUnits() {
-  return [
-    {
-      id: "S1TC2_595",
-      name: "Shore 1 Tower C2 - Unit 595",
-      tower: "Shore 1 Tower C2",
-      roomNo: "595",
-      type: "Studio Unit",
-      rate: 1899,
-      baseOccupancy: 2,
-      maxOccupancy: 4,
-      extraGuestFee: 350,
-      description: "Cozy Shore 1 studio overlooking the pool with a queen bed, fast WiFi, Netflix, and cookware for home-cooked meals.",
-      images: ["images/S1TC2_595.png"],
-      coverImage: "images/S1TC2_595.png",
-      amenities: ["High-speed WiFi", "Smart TV w/ Netflix", "Air Conditioning", "Hot & Cold Shower", "Kitchenette", "Pool Access", "Balcony"],
-      status: "available"
-    },
-    {
-      id: "S1TC2_1586",
-      name: "Shore 1 Tower C2 - Unit 1586",
-      tower: "Shore 1 Tower C2",
-      roomNo: "1586",
-      type: "Executive Studio",
-      rate: 2299,
-      baseOccupancy: 2,
-      maxOccupancy: 4,
-      extraGuestFee: 350,
-      description: "Comfortable high-floor studio near MOA Arena, complete with skyline views, fast internet, and a dedicated work desk.",
-      images: ["images/S1TC2_1586.png", "images/1586.jpg"],
-      coverImage: "images/S1TC2_1586.png",
-      amenities: ["High-speed WiFi", "Smart TV w/ Netflix", "Air Conditioning", "Hot & Cold Shower", "Kitchenette", "Pool Access", "Work Desk"],
-      status: "available"
-    },
-    {
-      id: "S1TC2_1839",
-      name: "Shore 1 Tower C2 - Unit 1839",
-      tower: "Shore 1 Tower C2",
-      roomNo: "1839",
-      type: "Deluxe Studio",
-      rate: 2199,
-      baseOccupancy: 2,
-      maxOccupancy: 4,
-      extraGuestFee: 350,
-      description: "Relaxing staycation suite with pool view, clean linens, hot shower, Netflix, and a quiet ambiance for weekend breaks.",
-      images: ["images/S1TC2_1839.png", "images/1839.jpg"],
-      coverImage: "images/S1TC2_1839.png",
-      amenities: ["High-speed WiFi", "Smart TV w/ Netflix", "Air Conditioning", "Hot & Cold Shower", "Kitchenette", "Pool Access"],
-      status: "available"
-    },
-    {
-      id: "S1TD_953",
-      name: "Shore 1 Tower D - Unit 953",
-      tower: "Shore 1 Tower D",
-      roomNo: "953",
-      type: "Deluxe Studio",
-      rate: 1999,
-      baseOccupancy: 2,
-      maxOccupancy: 4,
-      extraGuestFee: 350,
-      description: "Bright, clean studio just across from SM Mall of Asia. Perfect for couples or small families visiting Pasay.",
-      images: ["images/S1TD_953.png"],
-      coverImage: "images/S1TD_953.png",
-      amenities: ["High-speed WiFi", "Smart TV w/ Netflix", "Air Conditioning", "Hot & Cold Shower", "Kitchenette", "Pool Access"],
-      status: "available"
-    },
-    {
-      id: "S2T1_1407",
-      name: "Shore 2 Tower 1 - Unit 1407",
-      tower: "Shore 2 Tower 1",
-      roomNo: "1407",
-      type: "Balcony Studio",
-      rate: 2399,
-      baseOccupancy: 2,
-      maxOccupancy: 4,
-      extraGuestFee: 350,
-      description: "Shore 2 studio with its own private balcony, fast WiFi, smart TV, and easy access to the ground-floor convenience stores.",
-      images: ["images/S2T1_1407.png"],
-      coverImage: "images/S2T1_1407.png",
-      amenities: ["High-speed WiFi", "Smart TV w/ Netflix", "Air Conditioning", "Hot & Cold Shower", "Kitchenette", "Pool Access", "Balcony"],
-      status: "available"
-    },
-    {
-      id: "S3T1_525",
-      name: "Shore 3 Tower 1 - Unit 525",
-      tower: "Shore 3 Tower 1",
-      roomNo: "525",
-      type: "Poolside Studio",
-      rate: 2099,
-      baseOccupancy: 2,
-      maxOccupancy: 4,
-      extraGuestFee: 350,
-      description: "Quiet Shore 3 studio near the pool deck with fresh sheets, smart Netflix TV, and complete kitchen essentials.",
-      images: ["images/S3T1_525.png"],
-      coverImage: "images/S3T1_525.png",
-      amenities: ["High-speed WiFi", "Smart TV w/ Netflix", "Air Conditioning", "Hot & Cold Shower", "Kitchenette", "Pool Access"],
-      status: "available"
-    }
-  ];
 }
 
 // Shortcut to open staff dashboard (Ctrl + Shift + A or Cmd + Shift + A)

@@ -8,6 +8,13 @@ import {
   compressImageToWebP,
   API_BASE_URL
 } from "/js/firebase-app.js";
+import {
+  OWNER_WEBSITE_MARKUP_PER_NIGHT,
+  getUnitBasePrice,
+  getWebsiteNightlyRate,
+  getAllGuestFullNames,
+  buildAuthorizationLetterText,
+} from "/js/website-pricing.js";
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword,
@@ -42,6 +49,8 @@ import {
 let currentAdminUser = null;
 let currentUnitsList = [];
 let currentBookingsList = [];
+let currentBookingPaymentsMap = new Map();
+let activeBookingFilter = "all";
 let currentChatsList = [];
 let activeChatId = null;
 let activeProofBooking = null;
@@ -57,6 +66,8 @@ function initAdmin() {
   try { setupTabNavigation(); } catch(e) { console.error("[MP Admin] setupTabNavigation error:", e); }
   try { setupUnitModalEvents(); } catch(e) { console.error("[MP Admin] setupUnitModalEvents error:", e); }
   try { setupBookingEvents(); } catch(e) { console.error("[MP Admin] setupBookingEvents error:", e); }
+  try { setupAdminBookingModalEvents(); } catch(e) { console.error("[MP Admin] setupAdminBookingModalEvents error:", e); }
+  try { setupBlockDatesEvents(); } catch(e) { console.error("[MP Admin] setupBlockDatesEvents error:", e); }
   try { setupLiveChatEvents(); } catch(e) { console.error("[MP Admin] setupLiveChatEvents error:", e); }
   try { setupPaymentSettingsEvents(); } catch(e) { console.error("[MP Admin] setupPaymentSettingsEvents error:", e); }
   console.log("[MP Admin] Admin Portal initialization complete.");
@@ -107,6 +118,7 @@ function setupAuthListeners() {
 
     try { loadUnits(); } catch(e) { console.error("loadUnits error:", e); }
     try { listenToBookings(); } catch(e) { console.error("listenToBookings error:", e); }
+    try { listenToBookingPayments(); } catch(e) { console.error("listenToBookingPayments error:", e); }
     try { listenToLiveChats(); } catch(e) { console.error("listenToLiveChats error:", e); }
     try { loadPaymentSettings(); } catch(e) { console.error("loadPaymentSettings error:", e); }
   }
@@ -342,6 +354,11 @@ function setupTabNavigation() {
       } else if (targetId === "tab-bookings") {
         pageTitle.textContent = "Bookings & Payment Approvals";
         topActionBtn.classList.add("hidden");
+      } else if (targetId === "tab-calendar") {
+        pageTitle.textContent = "Calendar & Block Dates";
+        topActionBtn.classList.add("hidden");
+        populateBlockUnitDropdown();
+        renderBlockedDatesSection();
       } else if (targetId === "tab-chats") {
         pageTitle.textContent = "Live Guest Support & AI Chats";
         topActionBtn.classList.add("hidden");
@@ -375,6 +392,7 @@ async function loadUnits() {
   try {
     const snap = await getDocs(collection(db, "units"));
     currentUnitsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    populateBlockUnitDropdown();
 
     if (currentUnitsList.length === 0) {
       grid.innerHTML = `
@@ -393,6 +411,11 @@ async function loadUnits() {
     grid.innerHTML = currentUnitsList.map(unit => {
       const cover = unit.coverImage || (unit.images && unit.images[0]) || "/images/living_room.jpg";
       const isAvailable = unit.status !== "maintenance" && unit.status !== "inactive";
+      const basePrice = getUnitBasePrice(unit);
+      const websitePrice = getWebsiteNightlyRate(unit);
+      const markupTotal = Math.max(0, websitePrice - basePrice);
+      const ownerShare = Math.min(markupTotal, OWNER_WEBSITE_MARKUP_PER_NIGHT);
+      const webDevShare = Math.max(0, markupTotal - ownerShare);
 
       return `
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col group hover:shadow-md transition-shadow">
@@ -404,8 +427,8 @@ async function loadUnits() {
                 ${unit.status || 'available'}
               </span>
             </div>
-            <div class="absolute bottom-3 right-3 bg-charcoal/80 backdrop-blur-sm text-yellow font-bold text-xs px-2.5 py-1 rounded-lg">
-              ₱${(unit.rate || 1899).toLocaleString()} / night
+            <div class="absolute bottom-3 right-3 bg-charcoal/85 backdrop-blur-sm text-yellow font-bold text-xs px-2.5 py-1 rounded-lg">
+              Website: ₱${websitePrice.toLocaleString()} / night
             </div>
           </div>
 
@@ -414,9 +437,44 @@ async function loadUnits() {
             <div>
               <span class="text-[11px] text-gray-400 font-semibold uppercase block mb-1">${unit.tower || "Shore Residences"}</span>
               <h3 class="font-bold text-charcoal text-lg mb-2">${unit.name}</h3>
-              <div class="flex items-center gap-3 text-xs text-gray-500 mb-4">
+              <div class="flex items-center gap-3 text-xs text-gray-500 mb-3">
                 <span><i class="fas fa-users text-yellow-dark mr-1"></i> Max ${unit.maxOccupancy || 4} guests</span>
                 <span><i class="fas fa-images text-yellow-dark mr-1"></i> ${(unit.images || []).length} photos</span>
+              </div>
+
+              <!-- Website-Only Price Editor + 3-Way Revenue Split -->
+              <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 mb-4 space-y-2">
+                <div class="flex items-center justify-between text-[11px] text-gray-600">
+                  <span>Base Price (API):</span>
+                  <strong class="text-charcoal">₱${basePrice.toLocaleString()}/night</strong>
+                </div>
+                <div class="flex items-center gap-2">
+                  <div class="flex-1">
+                    <label class="block text-[10px] font-semibold text-amber-900 uppercase">Website Price (₱)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      value="${websitePrice}"
+                      data-id="${unit.id}"
+                      class="quick-website-price-input w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-bold text-charcoal focus:border-yellow outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    data-id="${unit.id}"
+                    class="save-website-price-btn mt-4 px-3 py-1.5 rounded-lg bg-yellow hover:bg-yellow-dark text-charcoal text-xs font-bold shadow-xs transition-colors"
+                  >
+                    Save
+                  </button>
+                </div>
+                <div class="text-[10px] text-amber-900/90 flex flex-wrap gap-x-2 gap-y-0.5">
+                  <span>Rev: <strong>₱${basePrice.toLocaleString()}</strong></span>
+                  <span>·</span>
+                  <span>Owner: <strong>₱${ownerShare.toLocaleString()}</strong></span>
+                  <span>·</span>
+                  <span>Web Dev: <strong>₱${webDevShare.toLocaleString()}</strong></span>
+                </div>
               </div>
             </div>
 
@@ -440,6 +498,34 @@ async function loadUnits() {
         </div>
       `;
     }).join("");
+
+    // Inline website-only price update handler (does not touch Desktop/Mobile API or basePrice/rate)
+    grid.querySelectorAll(".save-website-price-btn").forEach(btn => {
+      btn.onclick = async () => {
+        const unitId = btn.getAttribute("data-id");
+        const input = grid.querySelector(`.quick-website-price-input[data-id="${unitId}"]`);
+        const nextPrice = parseFloat(input?.value || "0");
+        if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+          showToast("Enter a valid Website Price greater than 0", "error");
+          return;
+        }
+        btn.disabled = true;
+        try {
+          await setDoc(
+            doc(db, "units", unitId),
+            { websitePrice: nextPrice, updatedAt: serverTimestamp() },
+            { merge: true }
+          );
+          localStorage.removeItem("mp_units_catalog_v2");
+          localStorage.removeItem("mp_units_timestamp_v2");
+          showToast("Website price updated!", "success");
+          loadUnits();
+        } catch (err) {
+          showToast("Failed to update website price: " + err.message, "error");
+          btn.disabled = false;
+        }
+      };
+    });
 
     // Attach card action listeners
     grid.querySelectorAll(".edit-unit-btn").forEach(btn => {
@@ -477,6 +563,23 @@ function setupUnitModalEvents() {
   const cancelBtn = document.getElementById("cancel-unit-modal-btn");
   const form = document.getElementById("unit-form");
   const imgUploader = document.getElementById("form-image-uploader");
+
+  const baseRateInput = document.getElementById("form-unit-rate");
+  const websitePriceInput = document.getElementById("form-unit-website-price");
+  const splitPreview = document.getElementById("form-unit-split-preview");
+
+  function refreshSplitPreview() {
+    if (!splitPreview) return;
+    const baseVal = Math.max(0, parseFloat(baseRateInput?.value || "0") || 0);
+    const webVal = Math.max(0, parseFloat(websitePriceInput?.value || "0") || 0);
+    const markup = Math.max(0, webVal - baseVal);
+    const owner = Math.min(markup, OWNER_WEBSITE_MARKUP_PER_NIGHT);
+    const dev = Math.max(0, markup - owner);
+    splitPreview.textContent = `Rev: ₱${baseVal.toLocaleString()} · Owner: ₱${owner.toLocaleString()} · Web Dev: ₱${dev.toLocaleString()}`;
+  }
+
+  baseRateInput?.addEventListener("input", refreshSplitPreview);
+  websitePriceInput?.addEventListener("input", refreshSplitPreview);
 
   closeBtn.onclick = () => modal.classList.add("hidden");
   cancelBtn.onclick = () => modal.classList.add("hidden");
@@ -530,10 +633,13 @@ function setupUnitModalEvents() {
     submitBtn.textContent = "Saving to Firestore...";
 
     try {
-      const unitId = document.getElementById("form-unit-id").value || ("unit_" + Date.now());
+      const existingId = document.getElementById("form-unit-id").value;
+      const isEditingExisting = Boolean(existingId);
+      const unitId = existingId || ("unit_" + Date.now());
       const name = document.getElementById("form-unit-name").value.trim();
       const tower = document.getElementById("form-unit-tower").value.trim();
-      const rate = parseFloat(document.getElementById("form-unit-rate").value) || 1899;
+      const baseRate = parseFloat(document.getElementById("form-unit-rate").value) || 0;
+      const websitePrice = parseFloat(document.getElementById("form-unit-website-price").value) || 0;
       const type = document.getElementById("form-unit-type").value.trim();
       const baseOcc = parseInt(document.getElementById("form-unit-base-occ").value, 10) || 2;
       const maxOcc = parseInt(document.getElementById("form-unit-max-occ").value, 10) || 4;
@@ -549,7 +655,8 @@ function setupUnitModalEvents() {
       const unitPayload = {
         name,
         tower,
-        rate,
+        ...(isEditingExisting ? {} : { basePrice: baseRate, rate: baseRate }),
+        websitePrice,
         type,
         baseOccupancy: baseOcc,
         maxOccupancy: maxOcc,
@@ -587,13 +694,31 @@ function setupUnitModalEvents() {
 function openUnitEditModal(unit) {
   const modal = document.getElementById("unit-modal");
   const title = document.getElementById("unit-modal-title");
+  const rateInput = document.getElementById("form-unit-rate");
+  const websitePriceInput = document.getElementById("form-unit-website-price");
+  const splitPreview = document.getElementById("form-unit-split-preview");
 
   if (unit) {
+    const baseVal = getUnitBasePrice(unit);
+    const webVal = getWebsiteNightlyRate(unit);
     title.textContent = `Edit Unit: ${unit.name}`;
     document.getElementById("form-unit-id").value = unit.id;
     document.getElementById("form-unit-name").value = unit.name || "";
     document.getElementById("form-unit-tower").value = unit.tower || "";
-    document.getElementById("form-unit-rate").value = unit.rate || 1899;
+    if (rateInput) {
+      rateInput.value = baseVal;
+      rateInput.readOnly = true;
+      rateInput.classList.add("bg-gray-100", "cursor-not-allowed");
+    }
+    if (websitePriceInput) {
+      websitePriceInput.value = webVal;
+    }
+    if (splitPreview) {
+      const markup = Math.max(0, webVal - baseVal);
+      const owner = Math.min(markup, OWNER_WEBSITE_MARKUP_PER_NIGHT);
+      const dev = Math.max(0, markup - owner);
+      splitPreview.textContent = `Rev: ₱${baseVal.toLocaleString()} · Owner: ₱${owner.toLocaleString()} · Web Dev: ₱${dev.toLocaleString()}`;
+    }
     document.getElementById("form-unit-type").value = unit.type || "Studio Deluxe";
     document.getElementById("form-unit-base-occ").value = unit.baseOccupancy || 2;
     document.getElementById("form-unit-max-occ").value = unit.maxOccupancy || 4;
@@ -609,6 +734,13 @@ function openUnitEditModal(unit) {
     document.getElementById("unit-form").reset();
     document.getElementById("form-unit-id").value = "";
     document.getElementById("form-unit-status").value = "available";
+    if (rateInput) {
+      rateInput.readOnly = false;
+      rateInput.classList.remove("bg-gray-100", "cursor-not-allowed");
+    }
+    if (splitPreview) {
+      splitPreview.textContent = `Owner: ₱${OWNER_WEBSITE_MARKUP_PER_NIGHT} · Web Dev: Surplus`;
+    }
     modalUnitImages = [];
     modalCoverImage = "";
   }
@@ -676,13 +808,146 @@ function renderModalGallery() {
 // ========================================================
 // 4. BOOKINGS & OPTION A PAYMENT APPROVAL
 // ========================================================
+function listenToBookingPayments() {
+  const paymentsRef = collection(db, "booking-payments");
+  onSnapshot(paymentsRef, (snap) => {
+    const grouped = new Map();
+    for (const d of snap.docs) {
+      const p = { id: d.id, ...d.data() };
+      if (!p.bookingId || String(p.status || "").toLowerCase() === "rejected") continue;
+      const list = grouped.get(p.bookingId) || [];
+      list.push(p);
+      grouped.set(p.bookingId, list);
+    }
+    for (const [bId, list] of grouped.entries()) {
+      list.sort((a, b) => new Date(b.paidAt || b.createdAt || 0) - new Date(a.paidAt || a.createdAt || 0));
+      grouped.set(bId, list);
+    }
+    currentBookingPaymentsMap = grouped;
+    renderBookingsTable(activeBookingFilter);
+  }, (err) => {
+    console.warn("Booking payments listener error:", err);
+  });
+}
+
+function getPaymentMethodBadgeHtml(method) {
+  const raw = String(method || "").trim();
+  if (!raw) {
+    return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-500">Not Specified</span>`;
+  }
+  const lower = raw.toLowerCase();
+  if (lower.includes("gcash")) {
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">GCash</span>`;
+  }
+  if (lower.includes("union")) {
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">UnionBank</span>`;
+  }
+  return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(raw)}</span>`;
+}
+
+function formatPaymentSentParts(value) {
+  if (!value) return { dateLabel: "Not sent yet", timeLabel: "" };
+  const raw = value?.toDate ? value.toDate() : new Date(value);
+  if (Number.isNaN(raw.getTime())) {
+    return { dateLabel: String(value), timeLabel: "" };
+  }
+  return {
+    dateLabel: raw.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+    timeLabel: raw.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+  };
+}
+
+function isWebsiteBookingRecord(b) {
+  return String(b?.source || "").trim().toLowerCase() === "website";
+}
+
+function getBookingSourceDisplay(b) {
+  const raw = String(b?.source || "").trim();
+  const low = raw.toLowerCase();
+  if (low === "website") {
+    return {
+      label: "Website",
+      badgeClass: "text-blue-700 bg-blue-50 border border-blue-200",
+      iconClass: "fa-globe",
+    };
+  }
+  if (!raw || low === "direct" || low === "direct booking") {
+    return {
+      label: "Direct Booking",
+      badgeClass: "text-emerald-700 bg-emerald-50 border border-emerald-200",
+      iconClass: "fa-building",
+    };
+  }
+  if (low.includes("airbnb")) {
+    return {
+      label: "Airbnb",
+      badgeClass: "text-rose-700 bg-rose-50 border border-rose-200",
+      iconClass: "fa-home",
+    };
+  }
+  if (low.includes("booking")) {
+    return {
+      label: "Booking.com",
+      badgeClass: "text-sky-700 bg-sky-50 border border-sky-200",
+      iconClass: "fa-hotel",
+    };
+  }
+  return {
+    label: raw,
+    badgeClass: "text-gray-700 bg-gray-100 border border-gray-200",
+    iconClass: "fa-tag",
+  };
+}
+
+function resolveBookingLatestPaymentSummary(b) {
+  const linked = currentBookingPaymentsMap.get(b.id) || [];
+  const latest = linked[0] || null;
+  const refNum =
+    latest?.reference ||
+    b.paymentReference ||
+    b.bookingPayment?.reference ||
+    "N/A";
+  const method =
+    latest?.method ||
+    b.paymentMethod ||
+    b.bookingPayment?.method ||
+    "";
+  const receiptUrl =
+    latest?.receiptUrl ||
+    latest?.paymentReceiptUrl ||
+    latest?.imageUrl ||
+    latest?.proofUrl ||
+    b.paymentReceiptUrl ||
+    b.bookingPayment?.receiptUrl ||
+    "";
+  const sentAt =
+    latest?.paidAt ||
+    latest?.createdAt ||
+    b.paymentSentAt ||
+    b.bookingPayment?.paidAt ||
+    (refNum !== "N/A" || receiptUrl ? b.updatedAt : "");
+  const sentAmount = Number(latest?.amount ?? b.bookingPayment?.amount ?? 0);
+  return {
+    latest,
+    linked,
+    refNum,
+    method,
+    receiptUrl,
+    sentAt,
+    sentAmount,
+  };
+}
+
 function listenToBookings() {
   const bookingsRef = collection(db, "bookings");
   onSnapshot(bookingsRef, (snap) => {
     currentBookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
+    // Exclude blocked dates from booking badge counts
+    const nonBlocked = currentBookingsList.filter(b => b.status !== "blocked" && b.bookingType !== "blocked");
+
     // Count pending
-    const pendingCount = currentBookingsList.filter(b => 
+    const pendingCount = nonBlocked.filter(b => 
       b.status === "pending" || b.paymentStatus === "Pending Verification" || b.paymentStatus === "pending"
     ).length;
 
@@ -696,7 +961,8 @@ function listenToBookings() {
       }
     }
 
-    renderBookingsTable();
+    renderBookingsTable(activeBookingFilter);
+    renderBlockedDatesSection();
   }, (err) => {
     console.warn("Bookings listener error:", err);
   });
@@ -713,7 +979,8 @@ function setupBookingEvents() {
       btn.classList.add("bg-charcoal", "text-white", "active");
       btn.classList.remove("bg-gray-200", "text-gray-700");
 
-      renderBookingsTable(btn.getAttribute("data-filter"));
+      activeBookingFilter = btn.getAttribute("data-filter") || "all";
+      renderBookingsTable(activeBookingFilter);
     };
   });
 
@@ -815,9 +1082,17 @@ function setupBookingEvents() {
   };
 }
 
-function renderBookingsTable(filter = "all") {
+function renderBookingsTable(filter = activeBookingFilter) {
   const tbody = document.getElementById("admin-bookings-table-body");
   if (!tbody) return;
+
+  // Exclude blocked dates from Bookings KPI cards and table
+  const activeBookingsList = currentBookingsList.filter(
+    b =>
+      b.status !== "blocked" &&
+      b.bookingType !== "blocked" &&
+      String(b.source || "").toLowerCase() !== "blocked"
+  );
 
   // Update Overview Stat Cards
   const totalCountEl = document.getElementById("stat-total-bookings");
@@ -825,25 +1100,25 @@ function renderBookingsTable(filter = "all") {
   const pendingCountEl = document.getElementById("stat-pending-bookings");
   const confirmedRevEl = document.getElementById("stat-confirmed-revenue");
 
-  const websiteBookings = currentBookingsList.filter(b => b.source === "website");
-  const pendingBookings = currentBookingsList.filter(b => b.status === "pending" || b.paymentStatus === "Pending Verification");
-  const confirmedBookings = currentBookingsList.filter(b => b.status === "confirmed");
+  const websiteBookings = activeBookingsList.filter(isWebsiteBookingRecord);
+  const pendingBookings = activeBookingsList.filter(b => b.status === "pending" || b.paymentStatus === "Pending Verification" || b.paymentStatus === "pending");
+  const confirmedBookings = activeBookingsList.filter(b => b.status === "confirmed");
   const totalRevenue = confirmedBookings.reduce((sum, b) => sum + (Number(b.totalAmount) || 0), 0);
 
-  if (totalCountEl) totalCountEl.textContent = currentBookingsList.length;
+  if (totalCountEl) totalCountEl.textContent = activeBookingsList.length;
   if (websiteCountEl) websiteCountEl.textContent = websiteBookings.length;
   if (pendingCountEl) pendingCountEl.textContent = pendingBookings.length;
   if (confirmedRevEl) confirmedRevEl.textContent = `₱${totalRevenue.toLocaleString()}`;
 
-  let filtered = currentBookingsList;
+  let filtered = activeBookingsList;
   if (filter === "website") {
-    filtered = currentBookingsList.filter(b => b.source === "website");
+    filtered = websiteBookings;
   } else if (filter === "pending") {
-    filtered = currentBookingsList.filter(b => b.status === "pending" || b.paymentStatus === "pending" || b.paymentStatus === "Pending Verification");
+    filtered = activeBookingsList.filter(b => b.status === "pending" || b.paymentStatus === "pending" || b.paymentStatus === "Pending Verification");
   } else if (filter === "confirmed") {
-    filtered = currentBookingsList.filter(b => b.status === "confirmed");
+    filtered = activeBookingsList.filter(b => b.status === "confirmed");
   } else if (filter === "cancelled") {
-    filtered = currentBookingsList.filter(b => b.status === "cancelled");
+    filtered = activeBookingsList.filter(b => b.status === "cancelled");
   }
 
   // Sort by createdAt desc
@@ -852,7 +1127,7 @@ function renderBookingsTable(filter = "all") {
   if (filtered.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="8" class="py-12 text-center text-gray-400 text-xs">
+        <td colspan="9" class="py-12 text-center text-gray-400 text-xs">
           No bookings found in this view.
         </td>
       </tr>
@@ -862,68 +1137,103 @@ function renderBookingsTable(filter = "all") {
 
   tbody.innerHTML = filtered.map(b => {
     const isPending = b.status === "pending" || b.paymentStatus === "Pending Verification";
-    const refNum = b.paymentReference || b.bookingPayment?.reference || "N/A";
-    const hasProofImg = Boolean(b.paymentReceiptUrl);
+    const paySummary = resolveBookingLatestPaymentSummary(b);
+    const refNum = paySummary.refNum;
+    const hasProofImg = Boolean(paySummary.receiptUrl);
+    const sentParts = paySummary.sentAt ? formatPaymentSentParts(paySummary.sentAt) : { dateLabel: "—", timeLabel: "" };
+    const bookedParts = (b.bookingDate || b.createdAt) ? formatPaymentSentParts(b.bookingDate || b.createdAt) : { dateLabel: "—", timeLabel: "" };
+    const methodBadge = paySummary.method ? getPaymentMethodBadgeHtml(paySummary.method) : "";
+    const totalAmt = Number(b.totalAmount || 0);
+    const paidAmt = Number(b.paidTotal || 0);
+    const remBal = typeof b.balance === "number" ? b.balance : Math.max(0, totalAmt - paidAmt);
+    const srcInfo = getBookingSourceDisplay(b);
 
     return `
-      <tr class="hover:bg-gray-50/70 transition-colors">
-        <td class="py-3 px-4 font-mono font-bold text-xs text-charcoal">
-          <div>${b.id ? b.id.substring(0, 10) + '...' : 'N/A'}</div>
-          <span class="inline-flex items-center gap-1 text-[10px] font-sans font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded mt-1 uppercase tracking-wide">
-            <i class="fas fa-globe text-[9px]"></i> ${b.source || 'website'}
+      <tr class="booking-row cursor-pointer hover:bg-gray-50/90 transition-colors" data-id="${b.id}">
+        <td class="py-3 px-4 text-xs">
+          <span class="inline-flex items-center gap-1 text-[10px] font-sans font-bold px-2 py-0.5 rounded-full uppercase tracking-wide ${srcInfo.badgeClass}">
+            <i class="fas ${srcInfo.iconClass} text-[9px]"></i> ${escapeHtml(srcInfo.label)}
           </span>
+          <div class="font-mono text-[10px] text-gray-400 mt-1">${b.id ? escapeHtml(b.id.substring(0, 10) + "...") : "N/A"}</div>
         </td>
         <td class="py-3 px-4 font-semibold text-charcoal text-xs">
-          ${b.unitName || b.unitId || "Unit"}
+          <div>${escapeHtml(b.unitName || b.unitId || "Unit")}</div>
+          <div class="text-[11px] font-bold text-gray-600 mt-0.5">₱${totalAmt.toLocaleString()}</div>
         </td>
         <td class="py-3 px-4 text-xs">
-          <span class="font-bold block">${b.guestFirstName || ""} ${b.guestLastName || ""}</span>
-          <span class="text-gray-400 text-[11px]">${b.guestPhone || b.guestEmail || ""}</span>
-        </td>
-        <td class="py-3 px-4 text-xs font-mono">
-          ${b.checkinDate} &rarr; ${b.checkoutDate}
-        </td>
-        <td class="py-3 px-4 text-xs font-bold text-charcoal">
-          ₱${(b.totalAmount || 0).toLocaleString()}
+          <span class="font-semibold text-charcoal block">${escapeHtml(sentParts.dateLabel)}</span>
+          ${sentParts.timeLabel ? `<span class="text-[11px] text-gray-400 font-mono">${escapeHtml(sentParts.timeLabel)}</span>` : ""}
         </td>
         <td class="py-3 px-4 text-xs">
-          <div class="flex items-center gap-2">
-            <span class="font-mono text-[11px] bg-gray-100 px-2 py-0.5 rounded">${refNum}</span>
-            ${hasProofImg ? `
-              <button class="inspect-proof-btn text-yellow-dark hover:text-yellow-darker text-sm" data-id="${b.id}" title="View Receipt Screenshot">
-                <i class="fas fa-file-invoice"></i>
-              </button>
-            ` : ''}
-          </div>
+          <div class="font-mono text-[11px] bg-gray-100 px-2 py-0.5 rounded inline-block">${escapeHtml(refNum)}</div>
+          ${methodBadge ? `<div class="mt-1">${methodBadge}</div>` : ""}
         </td>
         <td class="py-3 px-4 text-xs">
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+          <span class="font-bold text-charcoal block">${escapeHtml(b.guestFirstName || "")} ${escapeHtml(b.guestLastName || "")}</span>
+          <span class="text-gray-400 text-[11px]">${escapeHtml(b.guestPhone || b.guestEmail || "")}</span>
+        </td>
+        <td class="py-3 px-4 text-xs">
+          <span class="font-semibold text-charcoal block">${escapeHtml(bookedParts.dateLabel)}</span>
+          <span class="text-[10px] text-gray-400 font-mono block">${escapeHtml(b.checkinDate || "—")} &rarr; ${escapeHtml(b.checkoutDate || "—")}</span>
+        </td>
+        <td class="py-3 px-4 text-xs">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold inline-block ${
             b.status === 'confirmed' ? 'bg-green-100 text-green-700' :
             b.status === 'cancelled' ? 'bg-gray-100 text-gray-500' :
             'bg-yellow-light text-yellow-darker'
           }">
-            ${b.status || 'pending'}
+            ${escapeHtml(b.status || 'pending')} (${escapeHtml(b.paymentStatus || 'Unpaid')})
           </span>
+          <div class="text-[10px] text-gray-500 mt-1">
+            Paid: <strong class="text-green-700">₱${paidAmt.toLocaleString()}</strong>${remBal > 0 ? ` • Bal: <strong class="text-amber-700">₱${remBal.toLocaleString()}</strong>` : ""}
+          </div>
         </td>
-        <td class="py-3 px-4 text-right text-xs">
+        <td class="py-3 px-4 text-xs">
+          ${hasProofImg ? `
+            <button type="button" class="inspect-proof-btn group relative inline-flex flex-col items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 hover:border-yellow shadow-xs" data-id="${b.id}" title="View Payment Proof Image">
+              <img src="${escapeHtml(paySummary.receiptUrl)}" alt="Payment Proof" class="w-14 h-14 object-cover rounded-lg" />
+              <span class="text-[10px] font-semibold text-blue-600 group-hover:underline">View</span>
+            </button>
+          ` : `<span class="text-[11px] text-gray-400 italic">No image</span>`}
+        </td>
+        <td class="py-3 px-4 text-right text-xs whitespace-nowrap">
           ${isPending ? `
-            <button class="quick-approve-btn bg-green-500 hover:bg-green-600 text-white font-bold px-2.5 py-1 rounded-lg mr-1 text-[11px] shadow-sm" data-id="${b.id}">
+            <button type="button" class="quick-approve-btn bg-green-500 hover:bg-green-600 text-white font-bold px-2.5 py-1 rounded-lg mr-1 text-[11px] shadow-sm" data-id="${b.id}">
               Approve
             </button>
           ` : ''}
-          <button class="view-booking-details-btn text-gray-400 hover:text-charcoal p-1 text-sm" data-id="${b.id}">
-            <i class="fas fa-ellipsis-v"></i>
+          <button type="button" class="view-booking-details-btn bg-gray-100 hover:bg-yellow text-charcoal font-semibold px-2.5 py-1 rounded-lg text-[11px]" data-id="${b.id}">
+            More Details
           </button>
         </td>
       </tr>
     `;
   }).join("");
 
+  tbody.querySelectorAll(".booking-row").forEach(row => {
+    row.onclick = (e) => {
+      if (e.target.closest("button, a")) return;
+      const bId = row.getAttribute("data-id");
+      const found = currentBookingsList.find(b => b.id === bId);
+      if (found) openAdminBookingModal(found);
+    };
+  });
+
   tbody.querySelectorAll(".inspect-proof-btn").forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
       const bId = btn.getAttribute("data-id");
       const found = currentBookingsList.find(b => b.id === bId);
       if (found) openProofModal(found);
+    };
+  });
+
+  tbody.querySelectorAll(".view-booking-details-btn").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const bId = btn.getAttribute("data-id");
+      const found = currentBookingsList.find(b => b.id === bId);
+      if (found) openAdminBookingModal(found);
     };
   });
 
@@ -931,10 +1241,27 @@ function renderBookingsTable(filter = "all") {
     btn.onclick = async () => {
       const bId = btn.getAttribute("data-id");
       try {
+        const paymentsQuery = query(collection(db, "booking-payments"), where("bookingId", "==", bId));
+        const pSnap = await getDocs(paymentsQuery);
+        let verifiedSum = 0;
+        for (const pDoc of pSnap.docs) {
+          await updateDoc(pDoc.ref, {
+            status: "Paid",
+            paymentStatus: "Paid",
+            verifiedAt: serverTimestamp()
+          });
+          verifiedSum += Number(pDoc.data().amount) || 0;
+        }
+        const bDoc = currentBookingsList.find(x => x.id === bId);
+        const totalAmt = Number(bDoc?.totalAmount || 0);
+        if (pSnap.empty && totalAmt > 0) verifiedSum = totalAmt;
+        const nextStatus = (totalAmt > 0 && verifiedSum >= totalAmt) ? "Paid" : (verifiedSum > 0 ? "Partial" : "Paid");
         await updateDoc(doc(db, "bookings", bId), {
           status: "confirmed",
-          paymentStatus: "Paid",
-          "bookingPayment.status": "Paid",
+          paymentStatus: nextStatus,
+          paidTotal: verifiedSum,
+          balance: Math.max(0, totalAmt - verifiedSum),
+          "bookingPayment.status": nextStatus,
           updatedAt: serverTimestamp()
         });
         showToast("Booking Approved!", "success");
@@ -945,14 +1272,39 @@ function renderBookingsTable(filter = "all") {
   });
 }
 
-function openProofModal(booking) {
+function openProofModal(booking, specificPayment = null) {
   activeProofBooking = booking;
   const modal = document.getElementById("proof-inspect-modal");
+  const titleDisplay = document.getElementById("proof-modal-title");
   const refDisplay = document.getElementById("proof-modal-ref");
+  const metaDisplay = document.getElementById("proof-modal-meta");
   const imgDisplay = document.getElementById("proof-modal-img");
+  const openLink = document.getElementById("proof-modal-open-link");
 
-  refDisplay.textContent = `Ref: ${booking.paymentReference || booking.bookingPayment?.reference || "None submitted"}`;
-  imgDisplay.src = booking.paymentReceiptUrl || "/mp.png";
+  const summary = resolveBookingLatestPaymentSummary(booking);
+  const method = specificPayment?.method || summary.method || "Pending Method";
+  const refNum = specificPayment?.reference || summary.refNum || "None submitted";
+  const sentAt = specificPayment?.paidAt || specificPayment?.createdAt || summary.sentAt;
+  const sentParts = formatPaymentSentParts(sentAt);
+  const receiptUrl = specificPayment?.receiptUrl || summary.receiptUrl || "";
+  const amount = Number(specificPayment?.amount ?? summary.sentAmount ?? booking.totalAmount ?? 0);
+
+  if (titleDisplay) {
+    titleDisplay.textContent = `Payment Proof — ${booking.guestFirstName || ""} ${booking.guestLastName || ""}`.trim();
+  }
+  refDisplay.textContent = `Ref: ${refNum} • Mode: ${method} • Amount: ₱${amount.toLocaleString()}`;
+  if (metaDisplay) {
+    metaDisplay.textContent = `Unit: ${booking.unitName || booking.unitId || "—"} • Sent: ${sentParts.dateLabel}${sentParts.timeLabel ? ` ${sentParts.timeLabel}` : ""}`;
+  }
+  imgDisplay.src = receiptUrl || "/mp.png";
+  if (openLink) {
+    if (receiptUrl) {
+      openLink.href = receiptUrl;
+      openLink.classList.remove("hidden");
+    } else {
+      openLink.classList.add("hidden");
+    }
+  }
 
   modal.classList.remove("hidden");
 }
@@ -1114,25 +1466,203 @@ function openActiveChat(chatId) {
 }
 
 // ========================================================
-// 6. PAYMENT SETTINGS (OPTION A)
+// 6. PAYMENT SETTINGS (SYNCED DYNAMIC PAYMENT MODES)
 // ========================================================
+let adminPaymentSettingsCache = {
+  methods: [
+    { id: "gcash", label: "GCash", accountName: "", accountNumber: "", qrImageUrl: null, enabled: true },
+    { id: "unionbank", label: "UnionBank", accountName: "", accountNumber: "", qrImageUrl: null, enabled: true }
+  ],
+  gcash: { accountName: "", accountNumber: "", qrImageUrl: null },
+  unionbank: { accountName: "", accountNumber: "", qrImageUrl: null }
+};
+let adminPaymentMethodsList = [];
+let pendingQrUploadsByIndex = {};
+
+function getAdminPaymentMethodsList() {
+  const s = adminPaymentSettingsCache || {};
+  if (Array.isArray(s.methods) && s.methods.length > 0) {
+    return s.methods.map((m, idx) => ({
+      id: String(m.id || `mode-${idx + 1}`),
+      label: String(m.label || `Mode ${idx + 1}`),
+      accountName: String(m.accountName || ""),
+      accountNumber: String(m.accountNumber || ""),
+      qrImageUrl: m.qrImageUrl ?? null,
+      enabled: m.enabled !== false,
+    }));
+  }
+  return [
+    {
+      id: "gcash",
+      label: "GCash",
+      accountName: s.gcash?.accountName || s.gcashName || "",
+      accountNumber: s.gcash?.accountNumber || s.gcashNumber || "",
+      qrImageUrl: s.gcash?.qrImageUrl || s.gcashQrUrl || null,
+      enabled: true,
+    },
+    {
+      id: "unionbank",
+      label: "UnionBank",
+      accountName: s.unionbank?.accountName || s.unionbankName || "",
+      accountNumber: s.unionbank?.accountNumber || s.unionbankNumber || s.bankNumber || "",
+      qrImageUrl: s.unionbank?.qrImageUrl || s.unionbankQrUrl || s.qrImageUrl || null,
+      enabled: true,
+    },
+  ];
+}
+
+function renderAdminPaymentMethodsForm() {
+  const container = document.getElementById("admin-payment-methods-list");
+  if (!container) return;
+  container.innerHTML = "";
+
+  adminPaymentMethodsList.forEach((mode, idx) => {
+    const card = document.createElement("div");
+    card.className = "p-5 rounded-2xl border border-gray-200 bg-gray-50/60 space-y-4";
+
+    const header = document.createElement("div");
+    header.className = "flex items-center justify-between gap-2";
+
+    const title = document.createElement("div");
+    title.className = "font-bold text-sm text-charcoal flex items-center gap-2";
+    const isG = String(mode.label || "").toLowerCase().includes("gcash");
+    title.innerHTML = `<i class="fas ${isG ? "fa-mobile-alt text-blue-700" : "fa-university text-amber-700"}"></i>`;
+    const titleSpan = document.createElement("span");
+    titleSpan.textContent = `Mode #${idx + 1}: ${mode.label || "New Payment Mode"}`;
+    title.appendChild(titleSpan);
+
+    const removeModeBtn = document.createElement("button");
+    removeModeBtn.type = "button";
+    removeModeBtn.className = "text-xs text-red-600 font-semibold hover:underline";
+    removeModeBtn.innerHTML = `<i class="fas fa-trash-alt mr-1"></i> Remove Mode`;
+    removeModeBtn.onclick = () => {
+      if (adminPaymentMethodsList.length <= 1) {
+        alert("At least one mode of payment is required.");
+        return;
+      }
+      adminPaymentMethodsList.splice(idx, 1);
+      const nextUploads = {};
+      Object.entries(pendingQrUploadsByIndex).forEach(([k, v]) => {
+        const ki = Number(k);
+        if (ki < idx) nextUploads[ki] = v;
+        else if (ki > idx) nextUploads[ki - 1] = v;
+      });
+      pendingQrUploadsByIndex = nextUploads;
+      renderAdminPaymentMethodsForm();
+    };
+
+    header.appendChild(title);
+    header.appendChild(removeModeBtn);
+
+    const fieldsGrid = document.createElement("div");
+    fieldsGrid.className = "grid grid-cols-1 sm:grid-cols-3 gap-4";
+
+    const makeField = (labelText, value, placeholder, onInput, extraClass = "") => {
+      const wrap = document.createElement("div");
+      const lbl = document.createElement("label");
+      lbl.className = "block text-xs font-semibold text-gray-700 mb-1";
+      lbl.textContent = labelText;
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.value = value || "";
+      inp.placeholder = placeholder;
+      inp.className = `w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm ${extraClass}`;
+      inp.addEventListener("input", (e) => onInput(e.target.value));
+      wrap.appendChild(lbl);
+      wrap.appendChild(inp);
+      return wrap;
+    };
+
+    fieldsGrid.appendChild(
+      makeField("Mode Name *", mode.label, "e.g. GCash, UnionBank, Maya, BPI", (val) => {
+        adminPaymentMethodsList[idx].label = val;
+        titleSpan.textContent = `Mode #${idx + 1}: ${val || "New Payment Mode"}`;
+      })
+    );
+    fieldsGrid.appendChild(
+      makeField("Account Name", mode.accountName, "Manila Prime Staycation", (val) => {
+        adminPaymentMethodsList[idx].accountName = val;
+      })
+    );
+    fieldsGrid.appendChild(
+      makeField("Account / Mobile Number", mode.accountNumber, "09850600545 or Account No.", (val) => {
+        adminPaymentMethodsList[idx].accountNumber = val;
+      }, "font-mono")
+    );
+
+    const qrWrap = document.createElement("div");
+    qrWrap.className = "space-y-2";
+    const qrLabel = document.createElement("label");
+    qrLabel.className = "block text-xs font-semibold text-gray-700";
+    qrLabel.textContent = "QR Code Image";
+
+    const fileInp = document.createElement("input");
+    fileInp.type = "file";
+    fileInp.accept = "image/*";
+    fileInp.className = "w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-charcoal file:text-white cursor-pointer";
+
+    const prevRow = document.createElement("div");
+    prevRow.className = `mt-2 flex items-center gap-3 ${mode.qrImageUrl ? "" : "hidden"}`;
+    const prevImg = document.createElement("img");
+    prevImg.src = mode.qrImageUrl || "";
+    prevImg.className = "w-28 h-28 object-contain rounded-xl border bg-white p-1 shadow-xs";
+    const clearQrBtn = document.createElement("button");
+    clearQrBtn.type = "button";
+    clearQrBtn.className = "text-xs text-red-600 font-semibold hover:underline";
+    clearQrBtn.textContent = "Remove QR";
+    clearQrBtn.onclick = () => {
+      delete pendingQrUploadsByIndex[idx];
+      adminPaymentMethodsList[idx].qrImageUrl = null;
+      prevImg.src = "";
+      prevRow.classList.add("hidden");
+    };
+
+    fileInp.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const compressed = await compressImageToWebP(file, 960, 0.88);
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(compressed);
+      });
+      pendingQrUploadsByIndex[idx] = { base64: dataUrl, mimeType: "image/webp" };
+      adminPaymentMethodsList[idx].qrImageUrl = dataUrl;
+      prevImg.src = dataUrl;
+      prevRow.classList.remove("hidden");
+      showToast(`${adminPaymentMethodsList[idx].label || "Payment"} QR staged — click Save to sync.`, "info");
+    };
+
+    prevRow.appendChild(prevImg);
+    prevRow.appendChild(clearQrBtn);
+    qrWrap.appendChild(qrLabel);
+    qrWrap.appendChild(fileInp);
+    qrWrap.appendChild(prevRow);
+
+    card.appendChild(header);
+    card.appendChild(fieldsGrid);
+    card.appendChild(qrWrap);
+    container.appendChild(card);
+  });
+}
+
 async function loadPaymentSettings() {
   try {
-    const docSnap = await getDoc(doc(db, "config", "paymentSettings"));
-    if (docSnap.exists()) {
-      const data = docSnap.data();
-      document.getElementById("set-gcash-name").value = data.gcashName || "";
-      document.getElementById("set-gcash-number").value = data.gcashNumber || "";
-      document.getElementById("set-bank-name").value = data.bankName || "";
-      document.getElementById("set-bank-number").value = data.bankNumber || "";
-
-      if (data.qrImageUrl) {
-        const preview = document.getElementById("qr-preview-container");
-        const img = document.getElementById("qr-preview-img");
-        img.src = data.qrImageUrl;
-        preview.classList.remove("hidden");
-      }
+    const res = await fetch(`${API_BASE_URL}/payment-settings`);
+    let data = null;
+    if (res.ok) {
+      data = await res.json();
+    } else {
+      const docSnap = await getDoc(doc(db, "config", "paymentSettings"));
+      if (docSnap.exists()) data = docSnap.data();
     }
+    if (!data) return;
+
+    adminPaymentSettingsCache = data;
+    adminPaymentMethodsList = getAdminPaymentMethodsList();
+    renderAdminPaymentMethodsForm();
+    if (typeof window.__updateAdminMopBox === "function") window.__updateAdminMopBox();
   } catch (err) {
     console.warn("Could not load payment settings:", err);
   }
@@ -1140,61 +1670,640 @@ async function loadPaymentSettings() {
 
 function setupPaymentSettingsEvents() {
   const form = document.getElementById("payment-settings-form");
-  const qrInput = document.getElementById("set-qr-file");
-  let qrBase64OrUrl = "";
+  const addMopBtn = document.getElementById("admin-add-mop-btn");
 
-  qrInput.onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  adminPaymentMethodsList = getAdminPaymentMethodsList();
+  renderAdminPaymentMethodsForm();
 
-    try {
-      const compressed = await compressImageToWebP(file, 800, 0.85);
-      const storageReference = ref(storage, `config/payment_qr.webp`);
-      const snapshot = await uploadBytes(storageReference, compressed, { contentType: "image/webp" });
-      qrBase64OrUrl = await getDownloadURL(snapshot.ref);
+  if (addMopBtn) {
+    addMopBtn.onclick = () => {
+      adminPaymentMethodsList.push({
+        id: `mode-${Date.now()}`,
+        label: "",
+        accountName: "",
+        accountNumber: "",
+        qrImageUrl: null,
+        enabled: true,
+      });
+      renderAdminPaymentMethodsForm();
+    };
+  }
 
-      const preview = document.getElementById("qr-preview-container");
-      const img = document.getElementById("qr-preview-img");
-      img.src = qrBase64OrUrl;
-      preview.classList.remove("hidden");
-      showToast("QR Code image optimized & uploaded!", "success");
-    } catch (err) {
-      console.warn("Storage upload failed, using local base64:", err);
-      const reader = new FileReader();
-      reader.onload = () => {
-        qrBase64OrUrl = reader.result;
-        const preview = document.getElementById("qr-preview-container");
-        const img = document.getElementById("qr-preview-img");
-        img.src = qrBase64OrUrl;
-        preview.classList.remove("hidden");
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
+  if (!form) return;
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const gcashName = document.getElementById("set-gcash-name").value.trim();
-    const gcashNumber = document.getElementById("set-gcash-number").value.trim();
-    const bankName = document.getElementById("set-bank-name").value.trim();
-    const bankNumber = document.getElementById("set-bank-number").value.trim();
+    const cleaned = adminPaymentMethodsList
+      .map((m, i) => {
+        const label = String(m.label || "").trim();
+        const upload = pendingQrUploadsByIndex[i];
+        return {
+          ...m,
+          label: label || `Mode ${i + 1}`,
+          id:
+            (m.id && !String(m.id).startsWith("mode-")
+              ? m.id
+              : label
+                  .toLowerCase()
+                  .replace(/[^a-z0-9_-]+/g, "-")
+                  .replace(/^-|-$/g, "")) || `mode-${i + 1}`,
+          accountName: String(m.accountName || "").trim(),
+          accountNumber: String(m.accountNumber || "").trim(),
+          qrImageUrl: upload ? null : (m.qrImageUrl ?? null),
+          ...(upload ? { qrBase64: upload.base64, qrMimeType: upload.mimeType } : {}),
+        };
+      })
+      .filter((m) => m.label.length > 0);
+
+    if (cleaned.length === 0) {
+      alert("Add at least one mode of payment.");
+      return;
+    }
+
+    const saveBtn = document.getElementById("save-payment-settings-btn");
+    if (saveBtn) saveBtn.disabled = true;
+
+    const gcashEntry = cleaned.find((m) => m.id === "gcash" || m.label.toLowerCase().includes("gcash"));
+    const ubEntry = cleaned.find((m) => m.id === "unionbank" || m.label.toLowerCase().includes("union"));
+
+    const payload = {
+      methods: cleaned,
+      gcash: gcashEntry
+        ? { accountName: gcashEntry.accountName, accountNumber: gcashEntry.accountNumber, qrImageUrl: gcashEntry.qrImageUrl }
+        : adminPaymentSettingsCache.gcash,
+      unionbank: ubEntry
+        ? { accountName: ubEntry.accountName, accountNumber: ubEntry.accountNumber, qrImageUrl: ubEntry.qrImageUrl }
+        : adminPaymentSettingsCache.unionbank,
+    };
 
     try {
-      const payload = {
-        gcashName,
-        gcashNumber,
-        bankName,
-        bankNumber,
-        updatedAt: serverTimestamp()
-      };
-      if (qrBase64OrUrl) payload.qrImageUrl = qrBase64OrUrl;
+      const token = await auth.currentUser?.getIdToken();
+      const res = await fetch(`${API_BASE_URL}/payment-settings`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify(payload)
+      });
 
-      await setDoc(doc(db, "config", "paymentSettings"), payload, { merge: true });
-      showToast("Payment Settings updated successfully!", "success");
+      if (res.ok) {
+        const json = await res.json();
+        adminPaymentSettingsCache = json?.settings || json;
+        adminPaymentMethodsList = getAdminPaymentMethodsList();
+        pendingQrUploadsByIndex = {};
+        renderAdminPaymentMethodsForm();
+        if (typeof window.__updateAdminMopBox === "function") window.__updateAdminMopBox();
+        showToast("Recipient payment details synced across Website, Desktop & Mobile!", "success");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to save settings");
+      }
     } catch (err) {
       alert("Error saving payment settings: " + err.message);
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
     }
   };
+}
+
+// ========================================================
+// 7. BOOKING DETAILS & STAGGERED PAYMENTS MODAL
+// ========================================================
+let activeAdminModalBooking = null;
+let adminModalMop = "GCASH";
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function setupAdminBookingModalEvents() {
+  const modal = document.getElementById("admin-booking-modal");
+  const closeBtn = document.getElementById("close-admin-bm-btn");
+  const toggleCheck = document.getElementById("admin-bm-toggle-add-pay");
+  const addForm = document.getElementById("admin-bm-add-payment-form");
+  const mopGcash = document.getElementById("admin-mop-gcash");
+  const mopUb = document.getElementById("admin-mop-unionbank");
+
+  if (closeBtn) closeBtn.onclick = () => modal?.classList.add("hidden");
+  const copyAuthBtn = document.getElementById("admin-bm-copy-auth-btn");
+  if (copyAuthBtn) {
+    copyAuthBtn.onclick = async () => {
+      const authText = document.getElementById("admin-bm-auth-letter")?.value || "";
+      if (!authText) return;
+      try {
+        await navigator.clipboard.writeText(authText);
+        showToast("Authorization letter copied!", "success");
+      } catch (err) {
+        alert("Failed to copy authorization letter.");
+      }
+    };
+  }
+  if (toggleCheck && addForm) {
+    toggleCheck.onchange = () => {
+      addForm.classList.toggle("hidden", !toggleCheck.checked);
+    };
+  }
+  const updateMopBox = () => {
+    const methods = getAdminPaymentMethodsList().filter((m) => m.enabled !== false);
+    const norm = String(adminModalMop || "").trim().toLowerCase();
+    let ch = methods.find(
+      (m) =>
+        m.id.toLowerCase() === norm ||
+        m.label.toLowerCase() === norm ||
+        (norm && (norm.includes(m.id.toLowerCase()) || m.label.toLowerCase().includes(norm)))
+    );
+    if (!ch && methods.length > 0) {
+      ch = methods[0];
+      adminModalMop = ch.id === "gcash" ? "GCASH" : ch.label;
+    }
+
+    const mopContainer = document.getElementById("admin-bm-mop-buttons");
+    if (mopContainer) {
+      mopContainer.innerHTML = "";
+      methods.forEach((m) => {
+        const isActive = ch && ch.id === m.id;
+        const isG = String(m.label || "").toLowerCase().includes("gcash");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isActive
+          ? isG
+            ? "px-3 py-2 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-800 text-xs font-bold"
+            : "px-3 py-2 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 text-xs font-bold"
+          : "px-3 py-2 rounded-xl border border-gray-200 bg-white text-gray-700 text-xs font-bold";
+        btn.textContent = m.label;
+        btn.onclick = () => {
+          adminModalMop = m.id === "gcash" ? "GCASH" : m.label;
+          updateMopBox();
+        };
+        mopContainer.appendChild(btn);
+      });
+    }
+
+    const label = ch?.label || adminModalMop || "Payment";
+    const recName = document.getElementById("admin-rec-name");
+    const recNum = document.getElementById("admin-rec-num");
+    const recQr = document.getElementById("admin-rec-qr");
+    if (recName) recName.textContent = `${label}: ${ch?.accountName || "Not set"}`;
+    if (recNum) recNum.textContent = ch?.accountNumber || "Not set";
+    if (recQr) {
+      if (ch?.qrImageUrl) {
+        recQr.src = ch.qrImageUrl;
+        recQr.classList.remove("hidden");
+      } else {
+        recQr.classList.add("hidden");
+      }
+    }
+  };
+  window.__updateAdminMopBox = updateMopBox;
+
+  if (addForm) {
+    addForm.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!activeAdminModalBooking?.id) return;
+      const amt = Number(document.getElementById("admin-pay-amount")?.value || 0);
+      const paidAt = document.getElementById("admin-pay-date")?.value || new Date().toISOString().split("T")[0];
+      const reference = document.getElementById("admin-pay-ref")?.value.trim() || "";
+      const file = document.getElementById("admin-pay-file")?.files?.[0];
+      if (amt <= 0) return alert("Enter a valid payment amount.");
+      if (!file) return alert("Uploading a payment image is required.");
+
+      const submitBtn = document.getElementById("admin-pay-submit-btn");
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const compressed = await compressImageToWebP(file, 1280, 0.82);
+        const dataUrl = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(compressed);
+        });
+        const token = await auth.currentUser?.getIdToken();
+        const res = await fetch(`${API_BASE_URL}/booking-payment`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { "Authorization": `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({
+            bookingId: activeAdminModalBooking.id,
+            unitId: activeAdminModalBooking.unitId || "",
+            unitName: activeAdminModalBooking.unitName || "",
+            guestName: `${activeAdminModalBooking.guestFirstName || ""} ${activeAdminModalBooking.guestLastName || ""}`.trim(),
+            amount: amt,
+            paidAt,
+            method: adminModalMop,
+            reference,
+            receiptBase64: dataUrl,
+            mimeType: "image/webp",
+            status: "Paid",
+            paymentStatus: "Paid",
+            type: "income",
+            source: "website_admin"
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error || "Failed to save payment");
+
+        showToast("Payment added & booking updated!", "success");
+        addForm.reset();
+        if (toggleCheck) toggleCheck.checked = false;
+        addForm.classList.add("hidden");
+        await openAdminBookingModal(activeAdminModalBooking);
+      } catch (err) {
+        alert("Payment error: " + err.message);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    };
+  }
+}
+
+async function openAdminBookingModal(booking) {
+  activeAdminModalBooking = booking;
+  await loadPaymentSettings();
+  if (typeof window.__updateAdminMopBox === "function") window.__updateAdminMopBox();
+
+  const modal = document.getElementById("admin-booking-modal");
+  document.getElementById("admin-bm-guest").textContent = `${booking.guestFirstName || ""} ${booking.guestLastName || ""}`.trim() || "Booking Details";
+  document.getElementById("admin-bm-sub").textContent = `${booking.unitName || booking.unitId || ""} • ${booking.checkinDate} → ${booking.checkoutDate}`;
+
+  const allGuests = getAllGuestFullNames(booking);
+  const totalPax = Math.max(allGuests.length, (Number(booking.adults) || 1) + (Number(booking.children) || 0));
+  const guestCountEl = document.getElementById("admin-bm-guest-count");
+  if (guestCountEl) guestCountEl.textContent = String(totalPax);
+
+  const guestsListEl = document.getElementById("admin-bm-guests-list");
+  if (guestsListEl) {
+    guestsListEl.innerHTML = allGuests.length === 0
+      ? `<li class="text-gray-400 italic">No named guests listed.</li>`
+      : allGuests.map((name, idx) => `
+          <li class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded-full bg-yellow/30 text-charcoal font-bold text-[10px] flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="font-medium">${escapeHtml(name)}</span>
+            ${idx === 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-200 text-gray-700 font-semibold">Primary</span>` : ""}
+          </li>
+        `).join("");
+  }
+
+  const authTextarea = document.getElementById("admin-bm-auth-letter");
+  if (authTextarea) {
+    authTextarea.value = buildAuthorizationLetterText({
+      booking,
+      unitName: booking.unitName || booking.unitId || "",
+    });
+  }
+
+  const q = query(collection(db, "booking-payments"), where("bookingId", "==", booking.id));
+  const snap = await getDocs(q);
+  const payments = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => String(p.status || "").toLowerCase() !== "rejected");
+
+  let verifiedPaid = 0;
+  for (const p of payments) {
+    const s = String(p.status || p.paymentStatus || "").toLowerCase();
+    if (s === "paid" || s === "verified") verifiedPaid += Number(p.amount) || 0;
+  }
+  const totalAmt = Number(booking.totalAmount || 0);
+  const remBal = Math.max(0, totalAmt - verifiedPaid);
+  const isPaid = totalAmt > 0 && verifiedPaid >= totalAmt;
+  const paySummary = resolveBookingLatestPaymentSummary(booking);
+
+  let nights = 1;
+  if (booking.checkinDate && booking.checkoutDate) {
+    const ci = new Date(booking.checkinDate);
+    const co = new Date(booking.checkoutDate);
+    if (!Number.isNaN(ci.getTime()) && !Number.isNaN(co.getTime())) {
+      nights = Math.max(1, Math.round((co.getTime() - ci.getTime()) / (1000 * 60 * 60 * 24)));
+    }
+  }
+  const depositAmt = Number(booking.securityDeposit?.amount ?? (booking.securityDepositWaived ? 0 : 1000));
+  const depositStatus = booking.securityDepositStatus || booking.securityDeposit?.status || (booking.securityDepositWaived ? "Waived" : "Unpaid");
+  const latestSentParts = formatPaymentSentParts(paySummary.sentAt);
+  const createdParts = formatPaymentSentParts(booking.createdAt);
+
+  const detailsBox = document.getElementById("admin-bm-booking-details");
+  if (detailsBox) {
+    detailsBox.innerHTML = `
+      <div class="flex items-center justify-between gap-2 flex-wrap border-b border-gray-200 pb-2.5">
+        <div class="font-bold text-charcoal uppercase tracking-wider text-[11px]">Complete Booking &amp; Transaction Summary</div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${getBookingSourceDisplay(booking).badgeClass}">${escapeHtml(getBookingSourceDisplay(booking).label)}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${booking.status === "confirmed" ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-800"}">${escapeHtml(booking.status || "pending")}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-800">${escapeHtml(booking.paymentStatus || "Unpaid")}</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="bg-white p-3 rounded-xl border border-gray-200 space-y-1">
+          <div><span class="text-gray-500">Booking ID:</span> <span class="font-mono font-semibold text-charcoal">${escapeHtml(booking.id || "—")}</span></div>
+          <div><span class="text-gray-500">Booked On:</span> <span class="font-medium text-charcoal">${escapeHtml(createdParts.dateLabel)} ${escapeHtml(createdParts.timeLabel)}</span></div>
+          <div><span class="text-gray-500">Unit:</span> <span class="font-semibold text-charcoal">${escapeHtml(booking.unitName || booking.unitId || "—")}</span></div>
+          <div><span class="text-gray-500">Stay Dates:</span> <span class="font-mono font-semibold text-charcoal">${escapeHtml(booking.checkinDate || "—")} &rarr; ${escapeHtml(booking.checkoutDate || "—")}</span> (${nights} night${nights > 1 ? "s" : ""})</div>
+          <div><span class="text-gray-500">Pax:</span> <span class="font-semibold text-charcoal">${Number(booking.adults || 1)} Adult(s), ${Number(booking.children || 0)} Child(ren)</span></div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-gray-200 space-y-1">
+          <div><span class="text-gray-500">Phone:</span> <span class="font-semibold text-charcoal">${escapeHtml(booking.guestPhone || "—")}</span></div>
+          <div><span class="text-gray-500">Email:</span> <span class="font-semibold text-charcoal">${escapeHtml(booking.guestEmail || "—")}</span></div>
+          <div class="flex items-center gap-1.5 flex-wrap"><span class="text-gray-500">Mode of Payment:</span> ${getPaymentMethodBadgeHtml(paySummary.method)}</div>
+          <div><span class="text-gray-500">Date Payment Sent:</span> <span class="font-semibold text-charcoal">${escapeHtml(latestSentParts.dateLabel)} ${escapeHtml(latestSentParts.timeLabel)}</span></div>
+          <div><span class="text-gray-500">Security Deposit:</span> <span class="font-semibold text-charcoal">₱${depositAmt.toLocaleString()} (${escapeHtml(depositStatus)})</span></div>
+        </div>
+      </div>
+      ${(booking.baseRevenue !== undefined || booking.ownerSurplus !== undefined || booking.websiteDevShare !== undefined) ? `
+        <div class="grid grid-cols-3 gap-2 bg-white p-2.5 rounded-xl border border-gray-200 text-[11px]">
+          <div><span class="text-gray-500 block">Base Revenue</span><strong class="text-charcoal">₱${Number(booking.baseRevenue || 0).toLocaleString()}</strong></div>
+          <div><span class="text-gray-500 block">Owner Share</span><strong class="text-charcoal">₱${Number(booking.ownerSurplus || 0).toLocaleString()}</strong></div>
+          <div><span class="text-gray-500 block">Web Dev Share</span><strong class="text-charcoal">₱${Number(booking.websiteDevShare || 0).toLocaleString()}</strong></div>
+        </div>
+      ` : ""}
+      ${booking.specialRequests ? `<div class="bg-white p-2.5 rounded-xl border border-gray-200"><span class="text-gray-500 font-semibold">Special Requests:</span> <span class="text-charcoal">${escapeHtml(booking.specialRequests)}</span></div>` : ""}
+    `;
+  }
+
+  document.getElementById("admin-bm-total").textContent = `₱${totalAmt.toLocaleString()}`;
+  document.getElementById("admin-bm-paid").textContent = `₱${verifiedPaid.toLocaleString()}`;
+  document.getElementById("admin-bm-balance").textContent = `₱${remBal.toLocaleString()}`;
+  document.getElementById("admin-bm-rem-inline").textContent = `₱${remBal.toLocaleString()}`;
+  const payDateInput = document.getElementById("admin-pay-date");
+  if (payDateInput && !payDateInput.value) payDateInput.value = new Date().toISOString().split("T")[0];
+  const payAmtInput = document.getElementById("admin-pay-amount");
+  if (payAmtInput) payAmtInput.value = remBal > 0 ? String(remBal) : "";
+
+  const effectivePayments = payments.length > 0
+    ? payments
+    : (paySummary.refNum !== "N/A" || paySummary.receiptUrl)
+      ? [{
+          id: "booking-proof",
+          amount: paySummary.sentAmount || totalAmt,
+          method: paySummary.method,
+          reference: paySummary.refNum === "N/A" ? "" : paySummary.refNum,
+          paidAt: paySummary.sentAt,
+          receiptUrl: paySummary.receiptUrl,
+          status: booking.paymentStatus || "Unverified",
+          paymentStatus: booking.paymentStatus || "Unpaid",
+          source: booking.bookingPayment?.source || booking.source || "website",
+          ocrConfidence: booking.bookingPayment?.ocrConfidence || null,
+          isSynthetic: true,
+        }]
+      : [];
+
+  const listEl = document.getElementById("admin-bm-payments-list");
+  if (listEl) {
+    listEl.innerHTML = effectivePayments.length === 0
+      ? `<p class="text-gray-400 italic">No payments recorded yet.</p>`
+      : effectivePayments.map(p => {
+          const s = String(p.status || p.paymentStatus || "").toLowerCase();
+          const ver = s === "paid" || s === "verified";
+          const pSent = formatPaymentSentParts(p.paidAt || p.createdAt);
+          return `
+            <div class="p-3 rounded-xl border border-gray-200 bg-white space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <strong class="text-sm text-charcoal">₱${Number(p.amount || 0).toLocaleString()}</strong>
+                    ${getPaymentMethodBadgeHtml(p.method)}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ver ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-800"}">${ver ? "Verified" : "Needs Verification"}</span>
+                  </div>
+                  <div class="text-[11px] text-gray-600">
+                    <span>Sent: <strong>${escapeHtml(pSent.dateLabel)} ${escapeHtml(pSent.timeLabel)}</strong></span>
+                    ${p.reference ? ` • Ref: <span class="font-mono font-semibold">${escapeHtml(p.reference)}</span>` : ""}
+                  </div>
+                  <div class="text-[10px] text-gray-400 font-mono">
+                    Tx ID: ${escapeHtml(p.id || "—")} • Source: ${escapeHtml(p.source || "—")}${p.ocrConfidence ? ` • OCR: ${escapeHtml(String(p.ocrConfidence).toUpperCase())}` : ""}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${p.receiptUrl ? `<a href="${escapeHtml(p.receiptUrl)}" target="_blank" class="px-2 py-1 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50 text-[10px] font-bold">Open Full Image</a>` : ""}
+                  ${(!ver && !p.isSynthetic) ? `<button class="admin-verify-pay-btn bg-green-500 hover:bg-green-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold" data-pid="${p.id}">Verify</button>` : ""}
+                </div>
+              </div>
+              ${p.receiptUrl ? `
+                <div class="bg-gray-50 p-2 rounded-xl border border-gray-200 flex items-center gap-3">
+                  <a href="${escapeHtml(p.receiptUrl)}" target="_blank" class="block shrink-0">
+                    <img src="${escapeHtml(p.receiptUrl)}" alt="Payment Proof" class="w-24 h-24 object-cover rounded-lg border border-gray-200 shadow-xs hover:opacity-90" />
+                  </a>
+                  <div class="text-[11px] text-gray-500">
+                    <div class="font-semibold text-charcoal mb-0.5">Uploaded Receipt Image</div>
+                    <div>Click the image to open the full-resolution screenshot in a new tab.</div>
+                  </div>
+                </div>
+              ` : `<div class="text-[11px] text-gray-400 italic">No receipt image uploaded for this transaction.</div>`}
+            </div>
+          `;
+        }).join("");
+
+    listEl.querySelectorAll(".admin-verify-pay-btn").forEach(btn => {
+      btn.onclick = async () => {
+        const pid = btn.getAttribute("data-pid");
+        try {
+          const token = await auth.currentUser?.getIdToken();
+          await fetch(`${API_BASE_URL}/booking-payment/${pid}/verify`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              ...(token ? { "Authorization": `Bearer ${token}` } : {})
+            },
+            body: JSON.stringify({ action: "verify" })
+          });
+          showToast("Payment verified!", "success");
+          await openAdminBookingModal(booking);
+        } catch (err) {
+          alert("Verify failed: " + err.message);
+        }
+      };
+    });
+  }
+
+  // Strictly hide Add Payment when Paid (only available for Unpaid / Partial)
+  const addWrap = document.getElementById("admin-bm-add-payment-wrap");
+  if (addWrap) addWrap.classList.toggle("hidden", isPaid);
+
+  modal?.classList.remove("hidden");
+}
+
+// ========================================================
+// 8. CALENDAR & BLOCK DATES MANAGEMENT
+// ========================================================
+function populateBlockUnitDropdown() {
+  const select = document.getElementById("block-unit-select");
+  if (!select) return;
+  select.innerHTML = currentUnitsList.map(u => `<option value="${u.id}">${u.name || u.unitNumber || u.id}</option>`).join("");
+}
+
+function renderBlockedDatesSection() {
+  const listEl = document.getElementById("blocked-dates-list");
+  const countEl = document.getElementById("blocked-dates-count");
+  if (!listEl) return;
+
+  const blocked = currentBookingsList.filter(b => b.status === "blocked" || b.bookingType === "blocked");
+  if (countEl) countEl.textContent = `${blocked.length} blocked`;
+
+  if (blocked.length === 0) {
+    listEl.innerHTML = `<p class="text-xs text-gray-400 py-8 text-center">No blocked dates found.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = blocked.map(b => `
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 bg-slate-50">
+      <div>
+        <div class="font-bold text-sm text-charcoal flex items-center gap-2">
+          <i class="fas fa-lock text-slate-600 text-xs"></i>
+          ${b.unitName || b.unitId || "Unit"}
+        </div>
+        <div class="text-xs font-mono text-gray-600 mt-0.5">${b.checkinDate} → ${b.checkoutDate}</div>
+        ${b.notes || b.specialRequests ? `<p class="text-[11px] text-gray-500 mt-1">${b.notes || b.specialRequests}</p>` : ""}
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="convert-blocked-btn bg-yellow hover:bg-yellow-dark text-charcoal font-bold px-3 py-1.5 rounded-lg text-xs shadow-xs" data-id="${b.id}">
+          Convert to Booking
+        </button>
+        <button class="unblock-dates-btn bg-white border border-red-200 text-red-600 hover:bg-red-50 font-semibold px-3 py-1.5 rounded-lg text-xs" data-id="${b.id}">
+          Unblock (Make Available)
+        </button>
+      </div>
+    </div>
+  `).join("");
+
+  listEl.querySelectorAll(".unblock-dates-btn").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.getAttribute("data-id");
+      if (!confirm("Unblock these dates and make them available again?")) return;
+      try {
+        const token = await auth.currentUser?.getIdToken();
+        const res = await fetch(`${API_BASE_URL}/booking/${id}`, {
+          method: "DELETE",
+          headers: token ? { "Authorization": `Bearer ${token}` } : {}
+        });
+        if (!res.ok) await deleteDoc(doc(db, "bookings", id));
+        showToast("Dates are now available!", "success");
+      } catch (err) {
+        alert("Failed to unblock dates: " + err.message);
+      }
+    };
+  });
+
+  listEl.querySelectorAll(".convert-blocked-btn").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-id");
+      const found = currentBookingsList.find(x => x.id === id);
+      if (!found) return;
+      const unit = currentUnitsList.find(u => u.id === found.unitId);
+      const nights = Math.max(1, Math.round((new Date(found.checkoutDate) - new Date(found.checkinDate)) / 86400000));
+      const estTotal = nights * (Number(unit?.rate) || 0);
+
+      document.getElementById("convert-booking-id").value = id;
+      document.getElementById("convert-booking-summary").textContent = `${found.unitName || found.unitId} • ${found.checkinDate} → ${found.checkoutDate} (${nights} night${nights === 1 ? "" : "s"})`;
+      document.getElementById("convert-total").value = estTotal;
+      document.getElementById("convert-blocked-modal")?.classList.remove("hidden");
+    };
+  });
+}
+
+function setupBlockDatesEvents() {
+  const form = document.getElementById("block-dates-form");
+  if (form) {
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const unitId = document.getElementById("block-unit-select")?.value;
+      const unit = currentUnitsList.find(u => u.id === unitId);
+      const checkinDate = document.getElementById("block-checkin")?.value;
+      const checkoutDate = document.getElementById("block-checkout")?.value;
+      const notes = document.getElementById("block-notes")?.value.trim() || "Blocked from Website Admin";
+
+      if (!unitId || !checkinDate || !checkoutDate || checkoutDate <= checkinDate) {
+        return alert("Please select a valid unit and date range (checkout must be after check-in).");
+      }
+
+      const btn = document.getElementById("submit-block-dates-btn");
+      if (btn) btn.disabled = true;
+      try {
+        const token = await auth.currentUser?.getIdToken();
+        const res = await fetch(`${API_BASE_URL}/booking`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { "Authorization": `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({
+            unitId,
+            unitName: unit?.name || unitId,
+            checkinDate,
+            checkoutDate,
+            status: "blocked",
+            bookingType: "blocked",
+            guestFirstName: "Blocked",
+            guestLastName: "Dates",
+            guestName: "Blocked Dates",
+            paymentStatus: "Unpaid",
+            totalAmount: 0,
+            notes
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error || "Failed to block dates");
+        form.reset();
+        showToast("Dates blocked across all platforms!", "success");
+      } catch (err) {
+        alert("Block failed: " + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+  }
+
+  const closeConvertBtn = document.getElementById("close-convert-modal-btn");
+  const convertForm = document.getElementById("convert-blocked-form");
+  if (closeConvertBtn) closeConvertBtn.onclick = () => document.getElementById("convert-blocked-modal")?.classList.add("hidden");
+  if (convertForm) {
+    convertForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("convert-booking-id")?.value;
+      const firstName = document.getElementById("convert-first-name")?.value.trim();
+      const lastName = document.getElementById("convert-last-name")?.value.trim();
+      const phone = document.getElementById("convert-phone")?.value.trim() || "";
+      const totalAmount = Number(document.getElementById("convert-total")?.value || 0);
+      if (!id || !firstName || !lastName) return;
+
+      const btn = document.getElementById("convert-submit-btn");
+      if (btn) btn.disabled = true;
+      try {
+        const token = await auth.currentUser?.getIdToken();
+        const res = await fetch(`${API_BASE_URL}/booking/${id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { "Authorization": `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({
+            status: "confirmed",
+            bookingType: "booking",
+            source: "website_admin",
+            guestFirstName: firstName,
+            guestLastName: lastName,
+            guestName: `${firstName} ${lastName}`,
+            guestPhone: phone,
+            totalAmount,
+            isCustomAmount: true,
+            paymentStatus: "Unpaid"
+          })
+        });
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}));
+          throw new Error(j.error || "Failed to convert booking");
+        }
+        document.getElementById("convert-blocked-modal")?.classList.add("hidden");
+        convertForm.reset();
+        showToast("Converted to guest booking!", "success");
+      } catch (err) {
+        alert("Conversion failed: " + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+  }
 }
 
 // ========================================================

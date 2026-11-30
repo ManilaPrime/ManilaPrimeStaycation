@@ -2,6 +2,7 @@
 // Manila Prime Chat Assistant with two-way staff hand-off
 
 import { db, ensureVisitorAuth, API_BASE_URL, getUnitsCatalog } from "./firebase-app.js";
+import { getWebsiteNightlyRate } from "./website-pricing.js";
 import { 
   collection, 
   doc, 
@@ -37,7 +38,7 @@ Stay Details:
 - Check-in: 2:00 PM.
 - Check-out: 12:00 PM (Noon).
 - Early check-in / late check-out: We can accommodate this if the unit is available on your dates, just ask our staff!
-- Nightly Rates: Around ₱1,899 to ₱2,399/night depending on the unit and dates.
+- Nightly Rates: Always refer to the live unit rates listed in "Current Available Units on Website" below.
 - Capacity: Up to 4 guests (Base rate covers 2 guests; extra guest fee is ₱350/night).
 - Inclusions: Fast fiber WiFi, Smart TV with free Netflix, air conditioning, refrigerator, microwave, rice cooker, induction cooker with cookware, hot & cold shower, and fresh towels/linens.
 - Swimming Pools: Resort pool passes are ₱150 per guest on regular days and ₱300 on holidays (paid directly to the building admin). Pools are closed on Mondays for regular maintenance.
@@ -453,7 +454,7 @@ async function notifyStaff(messageText) {
 
 async function generateAIAnswer(userQuery) {
   const unitsSummary = cachedUnits.map(u => 
-    `- ${u.name} (${u.type}): ₱${u.rate}/night, max ${u.maxOccupancy || 4} guests.`
+    `- ${u.name} (${u.type}): ₱${getWebsiteNightlyRate(u).toLocaleString()}/night, max ${u.maxOccupancy || 4} guests.`
   ).join("\n");
 
   const fullPrompt = `

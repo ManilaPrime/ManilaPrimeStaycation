@@ -133,6 +133,9 @@
           </div>
           <span id="badge-pending-count" class="hidden bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
         </button>
+        <button class="nav-tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition-colors" data-tab="tab-calendar">
+          <i class="fas fa-calendar-alt w-5"></i> Calendar & Block Dates
+        </button>
         <button class="nav-tab-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition-colors" data-tab="tab-chats">
           <div class="flex items-center gap-3">
             <i class="fas fa-comments w-5"></i> Live Guest Chats
@@ -215,7 +218,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
           <div class="flex items-center gap-2 overflow-x-auto">
             <button class="booking-filter-btn active px-4 py-1.5 rounded-lg text-xs font-semibold bg-charcoal text-white" data-filter="all">All</button>
-            <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100" data-filter="website">🌐 Website Direct</button>
+            <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100" data-filter="website">🌐 Website Only</button>
             <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700" data-filter="pending">Pending Payment</button>
             <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700" data-filter="confirmed">Confirmed</button>
             <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700" data-filter="cancelled">Cancelled</button>
@@ -230,13 +233,14 @@
             <table class="w-full text-left text-sm">
               <thead class="bg-gray-50 text-gray-500 uppercase text-[11px] font-semibold border-b border-gray-200">
                 <tr>
-                  <th class="py-3 px-4">Booking Ref</th>
+                  <th class="py-3 px-4">Booking Source</th>
                   <th class="py-3 px-4">Unit</th>
-                  <th class="py-3 px-4">Guest</th>
-                  <th class="py-3 px-4">Dates</th>
-                  <th class="py-3 px-4">Total</th>
-                  <th class="py-3 px-4">Payment Proof</th>
+                  <th class="py-3 px-4">Payment Date</th>
+                  <th class="py-3 px-4">Reference No.</th>
+                  <th class="py-3 px-4">Guest Name</th>
+                  <th class="py-3 px-4">Booking Date</th>
                   <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4">Proof</th>
                   <th class="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -244,6 +248,56 @@
                 <!-- Populated via admin.js -->
               </tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: CALENDAR & BLOCK DATES ================= -->
+      <section id="tab-calendar" class="tab-content hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+            <div>
+              <h3 class="text-lg font-bold font-serif text-charcoal flex items-center gap-2">
+                <i class="fas fa-lock text-yellow-dark"></i> Block Dates
+              </h3>
+              <p class="text-xs text-gray-500 mt-1">Mark unit dates unavailable across Website, Desktop & Mobile.</p>
+            </div>
+            <form id="block-dates-form" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Unit</label>
+                <select id="block-unit-select" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm"></select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">Start Date</label>
+                  <input type="date" id="block-checkin" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">End / Checkout Date</label>
+                  <input type="date" id="block-checkout" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Notes (Optional)</label>
+                <input type="text" id="block-notes" placeholder="e.g. Owner stay, Maintenance..." class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs" />
+              </div>
+              <button type="submit" id="submit-block-dates-btn" class="w-full bg-charcoal hover:bg-charcoal-light text-white font-bold py-2.5 rounded-xl text-xs shadow transition-all">
+                <i class="fas fa-lock mr-1.5"></i> Block Selected Dates
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-lg font-bold font-serif text-charcoal">Blocked Date Ranges</h3>
+                <p class="text-xs text-gray-500">Convert blocked ranges into guest bookings or turn them back to available.</p>
+              </div>
+              <span id="blocked-dates-count" class="text-xs font-bold bg-gray-100 text-gray-700 px-3 py-1 rounded-full">0 blocked</span>
+            </div>
+            <div id="blocked-dates-list" class="space-y-3">
+              <p class="text-xs text-gray-400 py-8 text-center">No blocked dates found.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -288,43 +342,24 @@
       </section>
 
       <!-- ================= TAB 4: PAYMENT QR SETTINGS ================= -->
-      <section id="tab-settings" class="tab-content hidden max-w-2xl bg-white p-8 rounded-2xl shadow-sm border border-gray-200">
-        <h3 class="text-xl font-bold font-serif mb-2 text-charcoal">Option A: QRPh / GCash / Maya Details</h3>
-        <p class="text-xs text-gray-500 mb-6">These details will be displayed to guests on the website when they submit their bookings.</p>
-
-        <form id="payment-settings-form" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">GCash Account Name</label>
-              <input type="text" id="set-gcash-name" placeholder="Juan D." class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">GCash Mobile Number</label>
-              <input type="text" id="set-gcash-number" placeholder="0917XXXXXXX" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Maya / Bank Name</label>
-              <input type="text" id="set-bank-name" placeholder="Maya / BDO" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Bank / Maya Account Number</label>
-              <input type="text" id="set-bank-number" placeholder="001234567890" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm" />
-            </div>
-          </div>
-
+      <section id="tab-settings" class="tab-content hidden max-w-3xl bg-white p-8 rounded-2xl shadow-sm border border-gray-200">
+        <div class="flex items-start justify-between gap-3 flex-wrap mb-6">
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Upload QRPh / GCash QR Image</label>
-            <input type="file" id="set-qr-file" accept="image/*" class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-yellow file:text-charcoal hover:file:bg-yellow-dark cursor-pointer" />
-            <div id="qr-preview-container" class="mt-3 hidden">
-              <img id="qr-preview-img" src="" class="w-48 h-48 object-contain rounded-xl border border-gray-200 shadow-sm" />
-            </div>
+            <h3 class="text-xl font-bold font-serif mb-1 text-charcoal">Edit Recipient Payment Details</h3>
+            <p class="text-xs text-gray-500">Add, edit, or remove payment modes and QR codes synced across Website, Desktop App & Mobile App.</p>
+          </div>
+          <button type="button" id="admin-add-mop-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-yellow/25 text-charcoal font-bold text-xs shadow-xs transition-all">
+            <i class="fas fa-plus text-[11px]"></i> Add Mode of Payment
+          </button>
+        </div>
+
+        <form id="payment-settings-form" class="space-y-6">
+          <div id="admin-payment-methods-list" class="space-y-4">
+            <!-- Populated dynamically via admin.js -->
           </div>
 
-          <button type="submit" class="bg-yellow hover:bg-yellow-dark text-charcoal font-bold px-6 py-2.5 rounded-xl text-sm shadow transition-all mt-4">
-            Save Payment Settings
+          <button type="submit" id="save-payment-settings-btn" class="bg-yellow hover:bg-yellow-dark text-charcoal font-bold px-6 py-2.5 rounded-xl text-sm shadow transition-all">
+            Save & Sync Recipient Payment Details
           </button>
         </form>
       </section>
@@ -354,10 +389,16 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Rate (₱ / night)</label>
-            <input type="number" id="form-unit-rate" required placeholder="1899" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none" />
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Unit Base Price (₱ / night)</label>
+            <input type="number" id="form-unit-rate" required placeholder="1500" class="w-full bg-gray-100 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none" />
+            <p class="text-[10px] text-gray-400 mt-1">Shared Desktop/Mobile rate (read-only when editing)</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-amber-800 mb-1">Website Price (₱ / night)</label>
+            <input type="number" id="form-unit-website-price" required placeholder="2200" class="w-full bg-amber-50/70 border border-amber-300 rounded-xl px-4 py-2 text-sm font-bold text-charcoal focus:border-yellow outline-none" />
+            <p id="form-unit-split-preview" class="text-[10px] text-amber-700 mt-1">Owner: ₱300 · Web Dev: ₱400</p>
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Type</label>
@@ -436,21 +477,163 @@
       <div class="flex items-center justify-between pb-3 border-b border-gray-100">
         <div>
           <h3 class="font-bold text-charcoal" id="proof-modal-title">Payment Proof</h3>
-          <span class="text-xs text-gray-500" id="proof-modal-ref">Ref: </span>
+          <span class="text-xs text-gray-500 block" id="proof-modal-ref">Ref: </span>
+          <span class="text-[11px] text-gray-500 block mt-0.5" id="proof-modal-meta"></span>
         </div>
         <button id="close-proof-modal-btn" class="text-gray-400 hover:text-charcoal text-2xl leading-none">&times;</button>
       </div>
       <div class="py-4 flex-1 flex items-center justify-center bg-gray-50 rounded-xl my-3 max-h-[60vh] overflow-hidden">
         <img id="proof-modal-img" src="" class="max-w-full max-h-[55vh] object-contain rounded-lg shadow-sm" />
       </div>
-      <div class="flex items-center justify-end gap-3 pt-2">
-        <button id="proof-cancel-booking-btn" class="px-4 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-colors">
-          Decline & Cancel
-        </button>
-        <button id="proof-approve-booking-btn" class="px-5 py-2 rounded-xl bg-green-500 hover:bg-green-600 text-white text-xs font-bold shadow transition-all flex items-center gap-1.5">
-          <i class="fas fa-check"></i> Approve & Confirm Booking
-        </button>
+      <div class="flex items-center justify-between gap-3 pt-2">
+        <a id="proof-modal-open-link" href="#" target="_blank" class="text-xs font-semibold text-blue-600 hover:underline hidden">Open Full Image</a>
+        <div class="flex items-center justify-end gap-3 ml-auto">
+          <button id="proof-cancel-booking-btn" class="px-4 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-colors">
+            Decline & Cancel
+          </button>
+          <button id="proof-approve-booking-btn" class="px-5 py-2 rounded-xl bg-green-500 hover:bg-green-600 text-white text-xs font-bold shadow transition-all flex items-center gap-1.5">
+            <i class="fas fa-check"></i> Approve & Confirm Booking
+          </button>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: BOOKING DETAILS & ADD PAYMENT ================= -->
+  <div id="admin-booking-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm hidden">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg text-charcoal" id="admin-bm-guest">Booking Details</h3>
+          <p class="text-xs text-gray-500" id="admin-bm-sub">-</p>
+        </div>
+        <button id="close-admin-bm-btn" class="text-gray-400 hover:text-charcoal text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-5 flex-1">
+        <!-- Balance Summary -->
+        <div class="grid grid-cols-3 gap-3 bg-gray-50 p-4 rounded-2xl border border-gray-200 text-center">
+          <div>
+            <span class="text-[10px] uppercase text-gray-500 font-bold block">Total Booking</span>
+            <strong class="text-base text-charcoal" id="admin-bm-total">₱0</strong>
+          </div>
+          <div>
+            <span class="text-[10px] uppercase text-green-600 font-bold block">Verified Paid</span>
+            <strong class="text-base text-green-700" id="admin-bm-paid">₱0</strong>
+          </div>
+          <div>
+            <span class="text-[10px] uppercase text-amber-600 font-bold block">Remaining Balance</span>
+            <strong class="text-base text-amber-700" id="admin-bm-balance">₱0</strong>
+          </div>
+        </div>
+
+        <!-- Complete Booking & Transaction Overview -->
+        <div id="admin-bm-booking-details" class="bg-gray-50 p-4 rounded-2xl border border-gray-200 space-y-3 text-xs">
+          <!-- Populated dynamically via admin.js -->
+        </div>
+
+        <!-- Guest List & Authorization Letter -->
+        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200 space-y-3">
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">Guests on Booking (<span id="admin-bm-guest-count">1</span> pax)</h4>
+            <ul id="admin-bm-guests-list" class="text-xs text-charcoal space-y-1"></ul>
+          </div>
+          <div class="border-t border-gray-200 pt-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-gray-600">Authorization Letter</h4>
+              <button type="button" id="admin-bm-copy-auth-btn" class="px-2.5 py-1 rounded-lg bg-charcoal text-white text-[11px] font-bold hover:opacity-90">
+                <i class="fas fa-copy mr-1"></i> Copy Letter
+              </button>
+            </div>
+            <textarea id="admin-bm-auth-letter" rows="7" class="w-full bg-white border border-gray-200 rounded-xl p-2.5 text-xs font-mono text-charcoal outline-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Linked Payments List -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">Linked Payments</h4>
+          <div id="admin-bm-payments-list" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- Add Payment Toggle + Form (hidden when Paid) -->
+        <div id="admin-bm-add-payment-wrap" class="border-t border-gray-200 pt-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 text-sm font-bold text-charcoal cursor-pointer">
+              <input type="checkbox" id="admin-bm-toggle-add-pay" class="rounded border-gray-300" />
+              <span>Add Payment (Remaining: <span id="admin-bm-rem-inline">₱0</span>)</span>
+            </label>
+          </div>
+          <form id="admin-bm-add-payment-form" class="hidden space-y-3 bg-gray-50 p-4 rounded-2xl border border-gray-200">
+            <div id="admin-bm-mop-buttons" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <!-- Populated dynamically from synced payment modes -->
+            </div>
+            <div id="admin-bm-recipient-box" class="bg-white p-3 rounded-xl border border-gray-200 text-xs flex items-center justify-between gap-3">
+              <div>
+                <div class="font-bold text-charcoal" id="admin-rec-name">-</div>
+                <div class="font-mono font-bold text-gray-700" id="admin-rec-num">-</div>
+              </div>
+              <img id="admin-rec-qr" src="/mp.png" class="w-16 h-16 object-contain rounded-lg border bg-white p-0.5 hidden" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Amount (₱) *</label>
+                <input type="number" id="admin-pay-amount" min="1" step="0.01" required class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Date *</label>
+                <input type="date" id="admin-pay-date" required class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Reference No.</label>
+              <input type="text" id="admin-pay-ref" placeholder="Transaction reference" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Proof Image (Required) *</label>
+              <input type="file" id="admin-pay-file" accept="image/*" required class="w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-yellow file:text-charcoal" />
+            </div>
+            <button type="submit" id="admin-pay-submit-btn" class="w-full bg-yellow hover:bg-yellow-dark text-charcoal font-bold py-2.5 rounded-xl text-xs shadow">
+              Save Payment
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CONVERT BLOCKED DATES TO BOOKING ================= -->
+  <div id="convert-blocked-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm hidden">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+        <h3 class="font-bold text-charcoal">Convert Blocked Dates to Booking</h3>
+        <button id="close-convert-modal-btn" class="text-gray-400 hover:text-charcoal text-2xl leading-none">&times;</button>
+      </div>
+      <form id="convert-blocked-form" class="space-y-3 text-xs">
+        <input type="hidden" id="convert-booking-id" />
+        <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 font-semibold text-charcoal" id="convert-booking-summary"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">First Name *</label>
+            <input type="text" id="convert-first-name" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Last Name *</label>
+            <input type="text" id="convert-last-name" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Phone</label>
+            <input type="tel" id="convert-phone" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Total Amount (₱) *</label>
+            <input type="number" id="convert-total" min="0" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 font-bold" />
+          </div>
+        </div>
+        <button type="submit" id="convert-submit-btn" class="w-full bg-yellow hover:bg-yellow-dark text-charcoal font-bold py-2.5 rounded-xl shadow">
+          Convert to Booking
+        </button>
+      </form>
     </div>
   </div>
 
@@ -460,6 +643,6 @@
     <span id="toast-text">Success message</span>
   </div>
 
-  <script type="module" src="/admin/admin.js?v=2.3"></script>
+  <script type="module" src="/admin/admin.js?v=3.1"></script>
 </body>
 </html>

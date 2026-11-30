@@ -2,6 +2,7 @@
 // Handles dynamic rendering of units, tower filters, and unit detail modals
 
 import { getUnitsCatalog } from "./firebase-app.js";
+import { getWebsiteNightlyRate } from "./website-pricing.js";
 
 let allUnits = [];
 let currentFilter = "all";
@@ -70,7 +71,7 @@ function renderUnits() {
   container.innerHTML = filtered.map(unit => {
     const coverImg = unit.coverImage || (unit.images && unit.images[0]) || "images/living_room.jpg";
     const amenities = unit.amenities || ["High-speed WiFi", "Smart TV w/ Netflix", "Air Conditioning", "Pool Access"];
-    const rateFormatted = (unit.rate || 1899).toLocaleString();
+    const rateFormatted = getWebsiteNightlyRate(unit).toLocaleString();
 
     return `
       <article class="unit-card bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col border border-gray-100 group" data-unit-id="${unit.id}">
@@ -192,11 +193,14 @@ function populateBookingUnitDropdown() {
   const dropdown = document.getElementById("booking-unit-select");
   if (!dropdown) return;
 
-  dropdown.innerHTML = allUnits.map(unit => `
-    <option value="${unit.id}" data-rate="${unit.rate || 1899}">
-      ${unit.name} (₱${(unit.rate || 1899).toLocaleString()}/night)
-    </option>
-  `).join("");
+  dropdown.innerHTML = allUnits.map(unit => {
+    const websiteRate = getWebsiteNightlyRate(unit);
+    return `
+      <option value="${unit.id}" data-rate="${websiteRate}">
+        ${unit.name} (₱${websiteRate.toLocaleString()}/night)
+      </option>
+    `;
+  }).join("");
 }
 
 export function selectUnitForBooking(unitId) {
@@ -268,7 +272,7 @@ export function openUnitModal(unit) {
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-2xl text-center">
           <div>
             <span class="text-xs text-gray-500 block">Nightly Rate</span>
-            <span class="text-lg font-bold text-charcoal">₱${(unit.rate || 1899).toLocaleString()}</span>
+            <span class="text-lg font-bold text-charcoal">₱${getWebsiteNightlyRate(unit).toLocaleString()}</span>
           </div>
           <div>
             <span class="text-xs text-gray-500 block">Max Guests</span>
@@ -311,7 +315,7 @@ export function openUnitModal(unit) {
         <div>
           <span class="text-xs text-gray-500">Starting from</span>
           <div class="text-2xl font-bold font-serif text-charcoal">
-            ₱${(unit.rate || 1899).toLocaleString()} <span class="text-sm font-sans font-normal text-gray-500">/ night</span>
+            ₱${getWebsiteNightlyRate(unit).toLocaleString()} <span class="text-sm font-sans font-normal text-gray-500">/ night</span>
           </div>
         </div>
         <button 
