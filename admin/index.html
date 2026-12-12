@@ -1,446 +1,641 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Dashboard | Manila Prime Staycation</title>
-  <link rel="icon" type="image/png" href="/mp.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem("mp-admin-theme");
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        var systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var resolvedDark = pref === "dark" || (pref !== "light" && systemDark);
+        if (meta) {
+          meta.content = (pref === "light" || pref === "dark") ? pref : "light dark";
+        }
+        document.documentElement.classList.toggle("dark", resolvedDark);
+      } catch (_) {}
+    })();
+  </script>
+  <title>Admin Console | Manila Prime Staycation</title>
+  <link rel="icon" type="image/png" href="/mp.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
   <script>
     tailwind.config = {
+      darkMode: "class",
       theme: {
         extend: {
+          fontFamily: {
+            sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+          },
           colors: {
             yellow: {
-              light: '#FFF9C4',
-              DEFAULT: '#FFEB3B',
-              dark: '#FBC02D',
-              darker: '#F57F17'
+              light: "#FEF9C3",
+              DEFAULT: "#FFEB3B",
+              dark: "#FACC15",
+              darker: "#CA8A04",
             },
             charcoal: {
-              light: '#334155',
-              DEFAULT: '#1e293b',
-              dark: '#0f172a'
-            }
-          }
-        }
-      }
-    }
+              light: "#3F3F46",
+              DEFAULT: "#18181B",
+              dark: "#09090B",
+            },
+          },
+        },
+      },
+    };
   </script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
-    body { font-family: 'Poppins', sans-serif; }
-    .font-serif { font-family: 'Playfair Display', serif; }
+    :root {
+      color-scheme: light dark;
+      --bg-canvas: #FAFAFA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F4F4F5;
+      --border-hairline: #E4E4E7;
+      --text-main: #18181B;
+      --text-muted: #71717A;
+      --brand-accent-light: #CA8A04;
+      --brand-accent-dark: #FACC15;
+      --sb-track: #F4F4F5;
+      --sb-thumb: #D4D4D8;
+      accent-color: light-dark(var(--brand-accent-light), var(--brand-accent-dark));
+      scrollbar-color: var(--sb-thumb) var(--sb-track);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]),
+    html.dark {
+      color-scheme: dark;
+      --bg-canvas: #09090B;
+      --bg-surface: #111113;
+      --bg-subtle: #18181B;
+      --border-hairline: #27272A;
+      --text-main: #FAFAFA;
+      --text-muted: #A1A1AA;
+      --sb-track: #111113;
+      --sb-thumb: #3F3F46;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    @supports not (scrollbar-color: auto) {
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-track { background: var(--sb-track); }
+      ::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 6px; }
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Native <dialog> Basecoat + Flowbite top-layer behavior */
+    dialog.mp-dialog,
+    dialog.mp-drawer {
+      color: var(--text-main);
+      background: transparent;
+      border: 0;
+      padding: 0;
+      margin: auto;
+      max-width: none;
+      max-height: none;
+    }
+
+    dialog.mp-dialog:modal,
+    dialog.mp-drawer:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog.mp-dialog::backdrop,
+    dialog.mp-drawer::backdrop {
+      background: rgba(9, 9, 11, 0.65);
+      backdrop-filter: blur(2px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    dialog.mp-drawer {
+      inset: 0;
+      margin: 0 0 0 auto;
+      height: 100dvh;
+      max-height: 100dvh;
+      width: min(720px, 100vw);
+    }
+
+    dialog.mp-drawer[open] {
+      display: flex;
+      flex-direction: column;
+      animation: mpDrawerIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    dialog.mp-dialog[open] {
+      display: flex;
+      animation: mpDialogIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      dialog.mp-drawer[open],
+      dialog.mp-dialog[open] {
+        animation: none;
+      }
+    }
+
+    @keyframes mpDrawerIn {
+      from { transform: translateX(24px); opacity: 0.9; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes mpDialogIn {
+      from { transform: scale(0.97); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
   </style>
 </head>
-<body class="bg-gray-100 text-gray-800 min-h-screen flex flex-col">
+<body class="bg-zinc-50 dark:bg-[#09090B] text-zinc-900 dark:text-zinc-50 min-h-screen flex flex-col">
 
-  <!-- Auth Screen -->
-  <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-dark p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl border border-gray-100">
-      <div class="text-center mb-6">
-        <div class="w-16 h-16 rounded-2xl bg-yellow text-charcoal flex items-center justify-center text-2xl font-bold mx-auto mb-3 shadow-md">
+  <!-- ================= AUTH GATE ================= -->
+  <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-50 dark:bg-[#09090B] p-4">
+    <div class="bg-white dark:bg-[#18181B] rounded-xl max-w-sm w-full p-6 border border-zinc-200 dark:border-zinc-800 shadow-sm">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-lg bg-yellow text-charcoal flex items-center justify-center text-sm font-bold tracking-tight shrink-0">
           MP
         </div>
-        <h1 class="text-2xl font-bold font-serif text-charcoal" id="form-mode-title">Staff Dashboard</h1>
-        <p class="text-xs text-gray-500 mt-1">Sign in with your Manila Prime staff credentials</p>
+        <div>
+          <h1 class="text-base font-semibold text-zinc-900 dark:text-zinc-50 leading-tight" id="form-mode-title">Staff Console</h1>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Manila Prime Staycation</p>
+        </div>
       </div>
 
-      <div id="login-error-msg" class="hidden mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-xs items-start gap-2"></div>
-      <div id="login-success-msg" class="hidden mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-xl text-xs items-start gap-2"></div>
+      <div id="login-error-msg" class="hidden mb-4 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 rounded-lg text-xs items-start gap-2"></div>
+      <div id="login-success-msg" class="hidden mb-4 p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs items-start gap-2"></div>
 
-      <form id="login-form" action="javascript:void(0);" onsubmit="return false;" class="space-y-4">
+      <form id="login-form" action="javascript:void(0);" onsubmit="return false;" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">Email Address</label>
-          <input 
-            type="email" 
-            id="login-email" 
-            required 
-            placeholder="primestaycation24@gmail.com" 
-            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:border-yellow focus:bg-white outline-none"
+          <label for="login-email" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Email address</label>
+          <input
+            type="email"
+            id="login-email"
+            required
+            placeholder="primestaycation24@gmail.com"
+            class="w-full bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-yellow/60 focus:border-zinc-400 dark:focus:border-zinc-600"
           />
         </div>
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-semibold text-gray-600">Password</label>
-            <button type="button" id="forgot-password-btn" class="text-[11px] text-yellow-darker hover:underline font-semibold">
-              Forgot Password?
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="login-password" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300">Password</label>
+            <button type="button" id="forgot-password-btn" class="text-[11px] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:underline font-medium">
+              Forgot password?
             </button>
           </div>
-          <input 
-            type="password" 
-            id="login-password" 
-            required 
-            placeholder="••••••••" 
-            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:border-yellow focus:bg-white outline-none"
+          <input
+            type="password"
+            id="login-password"
+            required
+            placeholder="••••••••"
+            class="w-full bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-yellow/60 focus:border-zinc-400 dark:focus:border-zinc-600"
           />
         </div>
 
         <div id="confirm-password-group" class="hidden">
-          <label class="block text-xs font-semibold text-gray-600 mb-1">Confirm Password</label>
-          <input 
-            type="password" 
-            id="login-confirm-password" 
-            placeholder="••••••••" 
-            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:border-yellow focus:bg-white outline-none"
+          <label for="login-confirm-password" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Confirm password</label>
+          <input
+            type="password"
+            id="login-confirm-password"
+            placeholder="••••••••"
+            class="w-full bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-yellow/60 focus:border-zinc-400 dark:focus:border-zinc-600"
           />
         </div>
 
-        <button 
-          type="submit" 
-          id="login-submit-btn" 
-          class="w-full bg-yellow hover:bg-yellow-dark text-charcoal font-bold py-3 rounded-xl transition-all shadow-md mt-2 flex items-center justify-center"
+        <button
+          type="submit"
+          id="login-submit-btn"
+          class="w-full bg-yellow hover:bg-yellow-dark text-charcoal font-semibold py-2.5 rounded-lg text-sm transition-colors mt-1 flex items-center justify-center cursor-pointer"
         >
           Sign In to Dashboard
         </button>
       </form>
 
-      <div class="mt-4 pt-4 border-t border-gray-100 flex flex-col gap-2 text-center">
-        <button type="button" id="toggle-auth-mode-btn" class="text-xs text-yellow-darker hover:underline font-semibold">
-          First time here? Create Staff Account
+      <div class="mt-4 pt-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2 text-xs">
+        <button type="button" id="toggle-auth-mode-btn" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium hover:underline">
+          Create Staff Account
         </button>
-        <a href="/" class="text-xs text-gray-400 hover:text-charcoal transition-colors">
-          &larr; Back to Public Website
+        <a href="/" class="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors inline-flex items-center gap-1">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Website
         </a>
       </div>
     </div>
   </div>
 
-  <!-- Dashboard -->
-  <div id="admin-app" class="hidden flex-1 flex flex-col md:flex-row">
-    
-    <!-- Sidebar -->
-    <aside class="w-full md:w-64 bg-charcoal text-white flex flex-col shrink-0">
-      <div class="p-6 border-b border-gray-700 flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-yellow text-charcoal flex items-center justify-center font-bold text-lg">
-          MP
+  <!-- ================= ADMIN CONSOLE SHELL ================= -->
+  <div id="admin-app" class="hidden flex-1 flex-col md:flex-row min-h-screen">
+
+    <!-- Mobile Backdrop -->
+    <div id="mobile-sidebar-backdrop" class="fixed inset-0 z-30 bg-black/50 hidden md:hidden"></div>
+
+    <!-- Preline + TailAdmin Sidebar (240px) -->
+    <aside id="admin-sidebar" class="fixed inset-y-0 left-0 z-40 w-60 bg-white dark:bg-[#111113] border-r border-zinc-200 dark:border-zinc-800 flex flex-col shrink-0 transform -translate-x-full md:translate-x-0 md:static transition-transform duration-200">
+      <!-- Brand Header -->
+      <div class="h-14 px-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-yellow text-charcoal flex items-center justify-center font-bold text-xs tracking-tight shrink-0">
+            MP
+          </div>
+          <div class="leading-tight">
+            <h2 class="font-semibold text-xs text-zinc-900 dark:text-zinc-50">Manila Prime</h2>
+            <span class="text-[11px] text-zinc-500 dark:text-zinc-400">Staff Console</span>
+          </div>
         </div>
-        <div>
-          <h2 class="font-bold text-sm tracking-wide">Manila Prime</h2>
-          <span class="text-[11px] text-yellow">Admin Console</span>
-        </div>
+        <button type="button" id="mobile-sidebar-close-btn" class="md:hidden p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" aria-label="Close sidebar">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="flex-1 p-4 space-y-1.5">
-        <button class="nav-tab-btn active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors bg-yellow text-charcoal" data-tab="tab-units">
-          <i class="fas fa-building w-5"></i> Units & Photos
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <button type="button" class="nav-tab-btn active w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-50 border-l-2 border-yellow" data-tab="tab-units">
+          <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Units &amp; Photos</span>
         </button>
-        <button class="nav-tab-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition-colors" data-tab="tab-bookings">
-          <div class="flex items-center gap-3">
-            <i class="fas fa-calendar-check w-5"></i> Bookings & Payments
-          </div>
-          <span id="badge-pending-count" class="hidden bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+
+        <button type="button" class="nav-tab-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 border-l-2 border-transparent transition-colors" data-tab="tab-bookings">
+          <span class="flex items-center gap-2.5 truncate">
+            <i data-lucide="calendar-check" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">Bookings &amp; Payments</span>
+          </span>
+          <span id="badge-pending-count" class="hidden bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md">0</span>
         </button>
-        <button class="nav-tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition-colors" data-tab="tab-calendar">
-          <i class="fas fa-calendar-alt w-5"></i> Calendar & Block Dates
+
+        <button type="button" class="nav-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 border-l-2 border-transparent transition-colors" data-tab="tab-calendar">
+          <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Calendar &amp; Blocks</span>
         </button>
-        <button class="nav-tab-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition-colors" data-tab="tab-chats">
-          <div class="flex items-center gap-3">
-            <i class="fas fa-comments w-5"></i> Live Guest Chats
-          </div>
-          <span id="badge-live-chat-count" class="hidden bg-yellow text-charcoal text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse">0</span>
+
+        <button type="button" class="nav-tab-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 border-l-2 border-transparent transition-colors" data-tab="tab-chats">
+          <span class="flex items-center gap-2.5 truncate">
+            <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">Live Guest Chats</span>
+          </span>
+          <span id="badge-live-chat-count" class="hidden bg-yellow text-charcoal text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-md">0</span>
         </button>
-        <button class="nav-tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition-colors" data-tab="tab-settings">
-          <i class="fas fa-qrcode w-5"></i> Payment QR Settings
+
+        <button type="button" class="nav-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 border-l-2 border-transparent transition-colors" data-tab="tab-settings">
+          <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Payment QR Settings</span>
         </button>
       </nav>
 
-      <!-- User footer -->
-      <div class="p-4 border-t border-gray-700 bg-charcoal-dark/50 flex items-center justify-between">
-        <div class="truncate mr-2">
-          <span class="text-xs text-gray-400 block truncate" id="admin-user-email">admin@manilaprime.com</span>
-          <span class="text-[10px] text-green-400 font-semibold flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-green-400"></span> Online
-          </span>
+      <!-- Sidebar Footer: Theme Switcher + User -->
+      <div class="p-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2.5 bg-zinc-50/70 dark:bg-[#0D0D0F]">
+        <!-- TailAdmin 3-State Theme Switcher -->
+        <div role="group" aria-label="Color theme" class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-zinc-200/70 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-800">
+          <button type="button" data-theme-choice="light" class="theme-choice-btn inline-flex items-center justify-center gap-1 py-1 rounded-md text-[11px] font-medium text-zinc-600 dark:text-zinc-400 transition-colors cursor-pointer" title="Light theme">
+            <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+            <span>Light</span>
+          </button>
+          <button type="button" data-theme-choice="dark" class="theme-choice-btn inline-flex items-center justify-center gap-1 py-1 rounded-md text-[11px] font-medium text-zinc-600 dark:text-zinc-400 transition-colors cursor-pointer" title="Dark theme">
+            <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+            <span>Dark</span>
+          </button>
+          <button type="button" data-theme-choice="system" class="theme-choice-btn inline-flex items-center justify-center gap-1 py-1 rounded-md text-[11px] font-medium text-zinc-600 dark:text-zinc-400 transition-colors cursor-pointer" title="Follow system theme">
+            <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+            <span id="theme-system-label">Auto</span>
+          </button>
         </div>
-        <button id="logout-btn" class="text-gray-400 hover:text-red-400 p-2 rounded-lg text-sm" title="Sign Out">
-          <i class="fas fa-sign-out-alt"></i>
-        </button>
+
+        <div class="flex items-center justify-between px-1">
+          <div class="min-w-0 mr-2">
+            <span class="text-xs font-medium text-zinc-800 dark:text-zinc-200 block truncate" id="admin-user-email">admin@manilaprime.com</span>
+            <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium inline-flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online
+            </span>
+          </div>
+          <button type="button" id="logout-btn" class="text-zinc-500 hover:text-red-600 dark:hover:text-red-400 p-1.5 rounded-md transition-colors cursor-pointer" title="Sign Out" aria-label="Sign out">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
     </aside>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 p-6 md:p-10 overflow-y-auto">
-      
-      <!-- Top header bar -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 class="text-2xl md:text-3xl font-bold font-serif text-charcoal" id="page-title">Units & Photo Management</h1>
-          <p class="text-xs text-gray-500 mt-1">Setup units, upload compressed photos, and manage staycation availability.</p>
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Sticky Command Topbar -->
+      <header class="sticky top-0 z-20 h-14 px-4 md:px-6 bg-white/95 dark:bg-[#09090B]/95 backdrop-blur border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" id="mobile-sidebar-open-btn" aria-controls="admin-sidebar" aria-expanded="false" class="md:hidden p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300" aria-label="Open menu">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 class="text-sm md:text-base font-semibold text-zinc-900 dark:text-zinc-50 truncate" id="page-title">Units &amp; Photo Management</h1>
+          </div>
         </div>
-        <div class="flex items-center gap-3">
-          <a href="/" target="_blank" class="px-4 py-2 rounded-xl border border-gray-300 bg-white hover:border-yellow text-charcoal text-xs font-semibold flex items-center gap-2 shadow-sm transition-colors">
-            <i class="fas fa-external-link-alt text-yellow-dark"></i> View Live Website
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="admin-cmdk-btn" class="hidden sm:inline-flex items-center gap-2 h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111113] hover:bg-zinc-100 dark:hover:bg-zinc-800/70 text-xs text-zinc-500 dark:text-zinc-400 transition-colors cursor-pointer" title="Jump to Bookings Search">
+            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+            <span>Find booking...</span>
+            <kbd class="ml-1 px-1.5 py-0.5 text-[10px] font-mono rounded bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-zinc-500">⌘K</kbd>
+          </button>
+
+          <a href="/" target="_blank" class="h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-xs font-medium inline-flex items-center gap-1.5 transition-colors">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Live Site</span>
           </a>
-          <button id="top-action-btn" class="bg-yellow hover:bg-yellow-dark text-charcoal text-xs font-bold px-4 py-2 rounded-xl shadow-sm transition-all flex items-center gap-2">
-            <i class="fas fa-plus"></i> Add New Unit
+
+          <button type="button" id="top-action-btn" class="h-8 px-3 rounded-lg bg-yellow hover:bg-yellow-dark text-charcoal text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Add New Unit</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      <!-- ================= TAB 1: UNITS & PHOTOS ================= -->
-      <section id="tab-units" class="tab-content space-y-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="admin-units-grid">
-          <!-- Dynamically populated -->
-        </div>
-      </section>
+      <main class="flex-1 p-4 md:p-6 overflow-y-auto space-y-6">
 
-      <!-- ================= TAB 2: BOOKINGS & PAYMENTS ================= -->
-      <section id="tab-bookings" class="tab-content hidden space-y-6">
-        <!-- Stat Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-4 rounded-2xl shadow-xs border border-gray-200">
-            <span class="text-[11px] text-gray-400 font-semibold uppercase tracking-wider block">Total Bookings</span>
-            <span class="text-2xl font-bold text-charcoal mt-1 block" id="stat-total-bookings">0</span>
+        <!-- ================= TAB 1: UNITS & PHOTOS ================= -->
+        <section id="tab-units" class="tab-content space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="admin-units-grid">
+            <!-- Populated via admin.js -->
           </div>
-          <div class="bg-white p-4 rounded-2xl shadow-xs border border-gray-200">
-            <span class="text-[11px] text-blue-500 font-semibold uppercase tracking-wider block flex items-center gap-1.5">
-              <i class="fas fa-globe text-xs"></i> Website Direct
-            </span>
-            <span class="text-2xl font-bold text-blue-600 mt-1 block" id="stat-website-bookings">0</span>
-          </div>
-          <div class="bg-white p-4 rounded-2xl shadow-xs border border-gray-200">
-            <span class="text-[11px] text-amber-600 font-semibold uppercase tracking-wider block flex items-center gap-1.5">
-              <i class="fas fa-clock text-xs"></i> Needs Verification
-            </span>
-            <span class="text-2xl font-bold text-amber-600 mt-1 block" id="stat-pending-bookings">0</span>
-          </div>
-          <div class="bg-white p-4 rounded-2xl shadow-xs border border-gray-200">
-            <span class="text-[11px] text-green-600 font-semibold uppercase tracking-wider block flex items-center gap-1.5">
-              <i class="fas fa-check-circle text-xs"></i> Confirmed Revenue
-            </span>
-            <span class="text-2xl font-bold text-green-700 mt-1 block" id="stat-confirmed-revenue">₱0</span>
-          </div>
-        </div>
+        </section>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
-          <div class="flex items-center gap-2 overflow-x-auto">
-            <button class="booking-filter-btn active px-4 py-1.5 rounded-lg text-xs font-semibold bg-charcoal text-white" data-filter="all">All</button>
-            <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100" data-filter="website">🌐 Website Only</button>
-            <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700" data-filter="pending">Pending Payment</button>
-            <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700" data-filter="confirmed">Confirmed</button>
-            <button class="booking-filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700" data-filter="cancelled">Cancelled</button>
+        <!-- ================= TAB 2: BOOKINGS & PAYMENTS ================= -->
+        <section id="tab-bookings" class="tab-content hidden space-y-5">
+          <!-- Flat Hairline Stat Strip -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-white dark:bg-[#18181B] px-4 py-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800">
+              <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider block">Total Bookings</span>
+              <span class="text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50 mt-1 block" id="stat-total-bookings">0</span>
+            </div>
+            <div class="bg-white dark:bg-[#18181B] px-4 py-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800">
+              <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="globe" class="w-3.5 h-3.5 text-indigo-500"></i> Website Direct
+              </span>
+              <span class="text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50 mt-1 block" id="stat-website-bookings">0</span>
+            </div>
+            <div class="bg-white dark:bg-[#18181B] px-4 py-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800">
+              <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-500"></i> Needs Verification
+              </span>
+              <span class="text-2xl font-semibold tabular-nums text-amber-600 dark:text-amber-400 mt-1 block" id="stat-pending-bookings">0</span>
+            </div>
+            <div class="bg-white dark:bg-[#18181B] px-4 py-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800">
+              <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500"></i> Confirmed Revenue
+              </span>
+              <span class="text-2xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 mt-1 block" id="stat-confirmed-revenue">₱0</span>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <input type="search" id="admin-bookings-search" placeholder="Search guest, unit, ref..." class="bg-white border border-gray-200 focus:border-yellow rounded-xl px-3 py-1.5 text-xs text-charcoal outline-none w-48 sm:w-56" />
-            <button id="admin-sync-calendars-btn" class="bg-gray-100 hover:bg-yellow hover:text-charcoal text-gray-700 text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1.5">
-              <i class="fas fa-sync-alt text-xs" id="admin-sync-icon"></i> Sync External Calendars
-            </button>
-          </div>
-        </div>
 
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-gray-50 text-gray-500 uppercase text-[11px] font-semibold border-b border-gray-200">
-                <tr>
-                  <th class="py-3 px-4">Booking Source</th>
-                  <th class="py-3 px-4">Unit</th>
-                  <th class="py-3 px-4">Payment Date</th>
-                  <th class="py-3 px-4">Reference No.</th>
-                  <th class="py-3 px-4">Guest Name</th>
-                  <th class="py-3 px-4">Booking Date</th>
-                  <th class="py-3 px-4">Status</th>
-                  <th class="py-3 px-4">Proof</th>
-                  <th class="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="admin-bookings-table-body" class="divide-y divide-gray-100">
+          <!-- Table Card (Preline Toolbar + Basecoat Table) -->
+          <div class="bg-white dark:bg-[#18181B] rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+            <div class="p-3.5 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+              <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 overflow-x-auto max-w-full">
+                <button type="button" class="booking-filter-btn active px-2.5 py-1 rounded-md text-xs font-medium bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 shadow-xs transition-colors" data-filter="all">All</button>
+                <button type="button" class="booking-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" data-filter="direct">Direct Booking</button>
+                <button type="button" class="booking-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" data-filter="website">Website</button>
+                <button type="button" class="booking-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" data-filter="airbnb">Airbnb</button>
+                <button type="button" class="booking-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" data-filter="booking.com">Booking.com</button>
+                <button type="button" class="booking-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" data-filter="pending">Pending</button>
+                <button type="button" class="booking-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" data-filter="confirmed">Confirmed</button>
+                <button type="button" class="booking-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" data-filter="cancelled">Cancelled</button>
+              </div>
+
+              <div class="flex items-center gap-2 ml-auto">
+                <div class="relative">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input type="search" id="admin-bookings-search" placeholder="Search guest, unit, ref..." class="h-8 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 focus:ring-2 focus:ring-yellow/40 rounded-lg pl-8 pr-3 text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 outline-none w-48 sm:w-56" />
+                </div>
+                <button type="button" id="admin-sync-calendars-btn" class="h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="admin-sync-icon"></i>
+                  <span>Sync iCal</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-zinc-50 dark:bg-[#111113] text-zinc-500 dark:text-zinc-400 uppercase text-[11px] font-medium border-b border-zinc-200 dark:border-zinc-800">
+                  <tr>
+                    <th class="py-2.5 px-4 font-medium">Booking Source</th>
+                    <th class="py-2.5 px-4 font-medium">Unit</th>
+                    <th class="py-2.5 px-4 font-medium">Payment Date</th>
+                    <th class="py-2.5 px-4 font-medium">Reference No.</th>
+                    <th class="py-2.5 px-4 font-medium">Guest Name</th>
+                    <th class="py-2.5 px-4 font-medium">Booking Date</th>
+                    <th class="py-2.5 px-4 font-medium">Status</th>
+                    <th class="py-2.5 px-4 font-medium">Proof</th>
+                    <th class="py-2.5 px-4 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-bookings-table-body" class="divide-y divide-zinc-200 dark:divide-zinc-800">
+                  <!-- Populated via admin.js -->
+                </tbody>
+              </table>
+            </div>
+
+            <div id="admin-bookings-pagination" class="px-4 py-2.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-[#111113] flex items-center justify-between gap-3 text-xs hidden">
+              <span id="admin-bookings-count-label" class="text-zinc-500 dark:text-zinc-400 font-medium tabular-nums"></span>
+              <button type="button" id="admin-bookings-load-more-btn" class="h-7 px-3 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium text-xs hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors cursor-pointer">
+                Show More
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 3: CALENDAR & BLOCK DATES ================= -->
+        <section id="tab-calendar" class="tab-content hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="bg-white dark:bg-[#18181B] p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-4">
+              <div>
+                <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+                  <i data-lucide="lock" class="w-4 h-4 text-yellow-darker dark:text-yellow"></i>
+                  <span>Block Dates</span>
+                </h3>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Mark unit dates unavailable across Website, Desktop &amp; Mobile.</p>
+              </div>
+              <form id="block-dates-form" class="space-y-3">
+                <div>
+                  <label for="block-unit-select" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Unit</label>
+                  <select id="block-unit-select" required class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-yellow/50"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="block-checkin" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Start Date</label>
+                    <input type="date" id="block-checkin" required class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 text-xs text-zinc-900 dark:text-zinc-100 outline-none" />
+                  </div>
+                  <div>
+                    <label for="block-checkout" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">End / Checkout</label>
+                    <input type="date" id="block-checkout" required class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 text-xs text-zinc-900 dark:text-zinc-100 outline-none" />
+                  </div>
+                </div>
+                <div>
+                  <label for="block-notes" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Notes (Optional)</label>
+                  <input type="text" id="block-notes" placeholder="e.g. Owner stay, Maintenance..." class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 outline-none" />
+                </div>
+                <button type="submit" id="submit-block-dates-btn" class="w-full h-9 bg-zinc-900 dark:bg-yellow hover:opacity-90 text-white dark:text-charcoal font-semibold rounded-lg text-xs transition-opacity inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                  <i data-lucide="lock" class="w-3.5 h-3.5"></i> Block Selected Dates
+                </button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-white dark:bg-[#18181B] p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Blocked Date Ranges</h3>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400">Convert blocked ranges into guest bookings or turn them back to available.</p>
+                </div>
+                <span id="blocked-dates-count" class="text-xs font-medium tabular-nums bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 px-2.5 py-1 rounded-md">0 blocked</span>
+              </div>
+              <div id="blocked-dates-list" class="space-y-2.5">
+                <p class="text-xs text-zinc-400 py-8 text-center">No blocked dates found.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 4: LIVE GUEST CHATS ================= -->
+        <section id="tab-chats" class="tab-content hidden">
+          <div class="grid grid-cols-1 md:grid-cols-3 h-[640px] bg-white dark:bg-[#18181B] rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+            <div class="border-b md:border-b-0 md:border-r border-zinc-200 dark:border-zinc-800 flex flex-col h-60 md:h-full bg-zinc-50/50 dark:bg-[#111113]">
+              <div class="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 font-semibold text-xs text-zinc-900 dark:text-zinc-100 uppercase tracking-wider">
+                Conversations (<span id="chat-count" class="tabular-nums">0</span>)
+              </div>
+              <div class="flex-1 overflow-y-auto divide-y divide-zinc-200 dark:divide-zinc-800" id="admin-chat-list">
                 <!-- Populated via admin.js -->
-              </tbody>
-            </table>
+              </div>
+            </div>
+
+            <div class="md:col-span-2 flex flex-col h-full min-h-0">
+              <div class="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-white dark:bg-[#18181B]" id="admin-chat-header">
+                <span class="text-xs text-zinc-400">Select a conversation on the left to start live reply.</span>
+              </div>
+              <div class="flex-1 p-4 overflow-y-auto space-y-3 bg-zinc-50/40 dark:bg-[#09090B]/50" id="admin-chat-messages">
+                <div class="text-center py-20 text-zinc-400 text-xs space-y-2">
+                  <i data-lucide="messages-square" class="w-8 h-8 mx-auto opacity-50"></i>
+                  <p>No conversation selected</p>
+                </div>
+              </div>
+              <form id="admin-chat-reply-form" class="p-3 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] flex items-center gap-2 hidden">
+                <input
+                  type="text"
+                  id="admin-reply-input"
+                  placeholder="Type your response as Manila Prime Staff..."
+                  class="flex-1 h-9 bg-zinc-50 dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 rounded-lg px-3 text-xs text-zinc-900 dark:text-zinc-100 outline-none"
+                />
+                <button type="submit" class="h-9 bg-yellow hover:bg-yellow-dark text-charcoal font-semibold px-4 rounded-lg text-xs transition-colors cursor-pointer">
+                  Send Reply
+                </button>
+              </form>
+            </div>
           </div>
-          <div id="admin-bookings-pagination" class="px-4 py-3 border-t border-gray-100 bg-gray-50/70 flex items-center justify-between gap-3 text-xs hidden">
-            <span id="admin-bookings-count-label" class="text-gray-500 font-medium"></span>
-            <button type="button" id="admin-bookings-load-more-btn" class="px-3.5 py-1.5 rounded-xl bg-charcoal text-white font-bold text-xs hover:opacity-90">
-              Show More
+        </section>
+
+        <!-- ================= TAB 5: PAYMENT QR SETTINGS ================= -->
+        <section id="tab-settings" class="tab-content hidden max-w-3xl bg-white dark:bg-[#18181B] p-6 rounded-xl border border-zinc-200 dark:border-zinc-800">
+          <div class="flex items-start justify-between gap-3 flex-wrap mb-5">
+            <div>
+              <h3 class="text-base font-semibold text-zinc-900 dark:text-zinc-50">Recipient Payment Details</h3>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Add, edit, or remove payment modes and QR codes synced across Website, Desktop &amp; Mobile.</p>
+            </div>
+            <button type="button" id="admin-add-mop-btn" class="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium text-xs transition-colors cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Mode of Payment
             </button>
           </div>
-        </div>
-      </section>
 
-      <!-- ================= TAB 3: CALENDAR & BLOCK DATES ================= -->
-      <section id="tab-calendar" class="tab-content hidden space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
-            <div>
-              <h3 class="text-lg font-bold font-serif text-charcoal flex items-center gap-2">
-                <i class="fas fa-lock text-yellow-dark"></i> Block Dates
-              </h3>
-              <p class="text-xs text-gray-500 mt-1">Mark unit dates unavailable across Website, Desktop & Mobile.</p>
+          <form id="payment-settings-form" class="space-y-5">
+            <div id="admin-payment-methods-list" class="space-y-4">
+              <!-- Populated via admin.js -->
             </div>
-            <form id="block-dates-form" class="space-y-3">
-              <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1">Unit</label>
-                <select id="block-unit-select" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm"></select>
-              </div>
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Start Date</label>
-                  <input type="date" id="block-checkin" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">End / Checkout Date</label>
-                  <input type="date" id="block-checkout" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs" />
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1">Notes (Optional)</label>
-                <input type="text" id="block-notes" placeholder="e.g. Owner stay, Maintenance..." class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs" />
-              </div>
-              <button type="submit" id="submit-block-dates-btn" class="w-full bg-charcoal hover:bg-charcoal-light text-white font-bold py-2.5 rounded-xl text-xs shadow transition-all">
-                <i class="fas fa-lock mr-1.5"></i> Block Selected Dates
-              </button>
-            </form>
-          </div>
 
-          <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
-            <div class="flex items-center justify-between">
-              <div>
-                <h3 class="text-lg font-bold font-serif text-charcoal">Blocked Date Ranges</h3>
-                <p class="text-xs text-gray-500">Convert blocked ranges into guest bookings or turn them back to available.</p>
-              </div>
-              <span id="blocked-dates-count" class="text-xs font-bold bg-gray-100 text-gray-700 px-3 py-1 rounded-full">0 blocked</span>
-            </div>
-            <div id="blocked-dates-list" class="space-y-3">
-              <p class="text-xs text-gray-400 py-8 text-center">No blocked dates found.</p>
-            </div>
-          </div>
-        </div>
-      </section>
+            <button type="submit" id="save-payment-settings-btn" class="h-9 bg-yellow hover:bg-yellow-dark text-charcoal font-semibold px-5 rounded-lg text-xs transition-colors cursor-pointer">
+              Save &amp; Sync Recipient Payment Details
+            </button>
+          </form>
+        </section>
 
-      <!-- ================= TAB 3: LIVE GUEST CHATS ================= -->
-      <section id="tab-chats" class="tab-content hidden">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 h-[650px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-          <!-- Chat list -->
-          <div class="border-r border-gray-200 flex flex-col h-full bg-gray-50/50">
-            <div class="p-4 border-b border-gray-200 font-bold text-sm text-charcoal">
-              Conversations (<span id="chat-count">0</span>)
-            </div>
-            <div class="flex-1 overflow-y-auto divide-y divide-gray-100" id="admin-chat-list">
-              <!-- Dynamically populated -->
-            </div>
-          </div>
-
-          <!-- Active Chat Window -->
-          <div class="md:col-span-2 flex flex-col h-full">
-            <div class="p-4 border-b border-gray-200 flex items-center justify-between bg-white" id="admin-chat-header">
-              <span class="text-xs text-gray-400">Select a conversation on the left to start live reply.</span>
-            </div>
-            <div class="flex-1 p-6 overflow-y-auto space-y-3 bg-gray-50/40" id="admin-chat-messages">
-              <div class="text-center py-20 text-gray-400 text-sm">
-                <i class="fas fa-comments text-4xl mb-2 text-gray-300"></i>
-                <p>No conversation selected</p>
-              </div>
-            </div>
-            <form id="admin-chat-reply-form" class="p-3 border-t border-gray-200 bg-white flex items-center gap-2 hidden">
-              <input 
-                type="text" 
-                id="admin-reply-input" 
-                placeholder="Type your response as Manila Prime Staff..." 
-                class="flex-1 bg-gray-50 border border-gray-200 focus:border-yellow focus:bg-white rounded-xl px-4 py-2 text-sm outline-none"
-              />
-              <button type="submit" class="bg-yellow hover:bg-yellow-dark text-charcoal font-bold px-4 py-2 rounded-xl text-sm transition-transform active:scale-95 shadow">
-                Send Reply
-              </button>
-            </form>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= TAB 4: PAYMENT QR SETTINGS ================= -->
-      <section id="tab-settings" class="tab-content hidden max-w-3xl bg-white p-8 rounded-2xl shadow-sm border border-gray-200">
-        <div class="flex items-start justify-between gap-3 flex-wrap mb-6">
-          <div>
-            <h3 class="text-xl font-bold font-serif mb-1 text-charcoal">Edit Recipient Payment Details</h3>
-            <p class="text-xs text-gray-500">Add, edit, or remove payment modes and QR codes synced across Website, Desktop App & Mobile App.</p>
-          </div>
-          <button type="button" id="admin-add-mop-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-yellow/25 text-charcoal font-bold text-xs shadow-xs transition-all">
-            <i class="fas fa-plus text-[11px]"></i> Add Mode of Payment
-          </button>
-        </div>
-
-        <form id="payment-settings-form" class="space-y-6">
-          <div id="admin-payment-methods-list" class="space-y-4">
-            <!-- Populated dynamically via admin.js -->
-          </div>
-
-          <button type="submit" id="save-payment-settings-btn" class="bg-yellow hover:bg-yellow-dark text-charcoal font-bold px-6 py-2.5 rounded-xl text-sm shadow transition-all">
-            Save & Sync Recipient Payment Details
-          </button>
-        </form>
-      </section>
-
-    </main>
+      </main>
+    </div>
   </div>
 
-  <!-- ================= MODAL: ADD / EDIT UNIT ================= -->
-  <div id="unit-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-scaleIn">
-      <div class="p-6 border-b border-gray-100 flex items-center justify-between">
-        <h2 class="text-xl font-bold font-serif text-charcoal" id="unit-modal-title">Add New Unit</h2>
-        <button id="close-unit-modal-btn" class="text-gray-400 hover:text-charcoal text-2xl leading-none">&times;</button>
+  <!-- ================= DIALOG: ADD / EDIT UNIT ================= -->
+  <dialog id="unit-modal" closedby="any" aria-labelledby="unit-modal-title" class="mp-dialog w-[95vw] max-w-3xl rounded-xl">
+    <div class="bg-white dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-h-[90dvh] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+        <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-50" id="unit-modal-title">Add New Unit</h2>
+        <button type="button" id="close-unit-modal-btn" class="p-1 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100" aria-label="Close modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
 
-      <form id="unit-form" class="p-6 md:p-8 overflow-y-auto space-y-5 flex-1">
+      <form id="unit-form" class="p-5 md:p-6 overflow-y-auto space-y-4 flex-1 text-xs">
         <input type="hidden" id="form-unit-id" />
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Unit Name</label>
-            <input type="text" id="form-unit-name" required placeholder="Shore 1 Tower C2 - 595" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none" />
+            <label for="form-unit-name" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Unit Name</label>
+            <input type="text" id="form-unit-name" required placeholder="Shore 1 Tower C2 - 595" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-yellow/50" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Tower / Building</label>
-            <input type="text" id="form-unit-tower" required placeholder="Shore 1 Tower C2" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none" />
+            <label for="form-unit-tower" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tower / Building</label>
+            <input type="text" id="form-unit-tower" required placeholder="Shore 1 Tower C2" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-yellow/50" />
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Unit Base Price (₱ / night)</label>
-            <input type="number" id="form-unit-rate" required placeholder="1500" class="w-full bg-gray-100 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none" />
-            <p class="text-[10px] text-gray-400 mt-1">Shared Desktop/Mobile rate (read-only when editing)</p>
+            <label for="form-unit-rate" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Base Price (₱)</label>
+            <input type="number" id="form-unit-rate" required placeholder="1500" class="w-full h-9 bg-zinc-50 dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-sm tabular-nums text-zinc-900 dark:text-zinc-100 outline-none" />
+            <p class="text-[10px] text-zinc-400 mt-1">Shared Desktop/Mobile rate</p>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-amber-800 mb-1">Website Price (₱ / night)</label>
-            <input type="number" id="form-unit-website-price" required placeholder="2200" class="w-full bg-amber-50/70 border border-amber-300 rounded-xl px-4 py-2 text-sm font-bold text-charcoal focus:border-yellow outline-none" />
-            <p id="form-unit-split-preview" class="text-[10px] text-amber-700 mt-1">Owner: ₱300 · Web Dev: ₱400</p>
+            <label for="form-unit-website-price" class="block font-medium text-amber-700 dark:text-amber-400 mb-1">Website Price (₱)</label>
+            <input type="number" id="form-unit-website-price" required placeholder="2200" class="w-full h-9 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-lg px-3 text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100 outline-none" />
+            <p id="form-unit-split-preview" class="text-[10px] text-amber-700 dark:text-amber-400 mt-1">Owner: ₱300 · Web Dev: ₱400</p>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Type</label>
-            <input type="text" id="form-unit-type" required placeholder="Studio Deluxe" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none" />
+            <label for="form-unit-type" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Type</label>
+            <input type="text" id="form-unit-type" required placeholder="Studio Deluxe" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-sm text-zinc-900 dark:text-zinc-100 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Base Guests</label>
-            <input type="number" id="form-unit-base-occ" required value="2" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none" />
+            <label for="form-unit-base-occ" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Base Guests</label>
+            <input type="number" id="form-unit-base-occ" required value="2" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-sm tabular-nums text-zinc-900 dark:text-zinc-100 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Max Guests</label>
-            <input type="number" id="form-unit-max-occ" required value="4" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none" />
+            <label for="form-unit-max-occ" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Max Guests</label>
+            <input type="number" id="form-unit-max-occ" required value="4" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-sm tabular-nums text-zinc-900 dark:text-zinc-100 outline-none" />
           </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-gray-700 mb-1">Amenities (comma-separated)</label>
-          <input type="text" id="form-unit-amenities" placeholder="High-speed WiFi, Netflix, Pool Access, Aircon, Kitchenette" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-gray-700 mb-1">Description</label>
-          <textarea id="form-unit-desc" rows="3" placeholder="Describe the unit features, views, and comforts..." class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none"></textarea>
+          <label for="form-unit-amenities" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Amenities (comma-separated)</label>
+          <input type="text" id="form-unit-amenities" placeholder="High-speed WiFi, Netflix, Pool Access, Aircon, Kitchenette" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-sm text-zinc-900 dark:text-zinc-100 outline-none" />
+        </div>
+
+        <div>
+          <label for="form-unit-desc" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Description</label>
+          <textarea id="form-unit-desc" rows="3" placeholder="Describe the unit features, views, and comforts..." class="w-full bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg p-3 text-sm text-zinc-900 dark:text-zinc-100 outline-none"></textarea>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Airbnb iCal Export URL</label>
-            <input type="url" id="form-unit-airbnb-ical" placeholder="https://www.airbnb.com/calendar/ical/..." class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-xs focus:border-yellow outline-none" />
+            <label for="form-unit-airbnb-ical" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Airbnb iCal Export URL</label>
+            <input type="url" id="form-unit-airbnb-ical" placeholder="https://www.airbnb.com/calendar/ical/..." class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs font-mono text-zinc-900 dark:text-zinc-100 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Status</label>
-            <select id="form-unit-status" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-yellow outline-none">
+            <label for="form-unit-status" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Status</label>
+            <select id="form-unit-status" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs text-zinc-900 dark:text-zinc-100 outline-none">
               <option value="available">Available (Active on website)</option>
               <option value="maintenance">Under Maintenance</option>
               <option value="inactive">Inactive / Hidden</option>
@@ -448,210 +643,248 @@
           </div>
         </div>
 
-        <!-- ZERO-COST IMAGE UPLOAD & GALLERY SECTION -->
-        <div class="border-t border-gray-200 pt-4">
+        <div class="border-t border-zinc-200 dark:border-zinc-800 pt-4">
           <div class="flex items-center justify-between mb-2">
             <div>
-              <label class="block text-xs font-bold text-charcoal">Unit Images (Auto WebP Compressed)</label>
-              <span class="text-[11px] text-gray-500">Photos are automatically compressed to ~120KB WebP on your device to stay within free storage limits.</span>
+              <span class="block font-semibold text-zinc-900 dark:text-zinc-100">Unit Images (Auto WebP Compressed)</span>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400">Compressed automatically to ~120KB WebP on your device.</span>
             </div>
-            <label class="bg-gray-100 hover:bg-yellow hover:text-charcoal text-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition-colors flex items-center gap-1.5">
-              <i class="fas fa-upload text-xs"></i> Upload Photos
+            <label class="h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-[#111113] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-medium cursor-pointer transition-colors inline-flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Photos
               <input type="file" id="form-image-uploader" multiple accept="image/*" class="hidden" />
             </label>
           </div>
 
-          <!-- Thumbnails grid -->
-          <div id="unit-images-gallery" class="grid grid-cols-3 sm:grid-cols-5 gap-3 p-3 bg-gray-50 rounded-2xl min-h-[100px] border border-dashed border-gray-200">
-            <!-- Dynamically populated -->
+          <div id="unit-images-gallery" class="grid grid-cols-3 sm:grid-cols-5 gap-3 p-3 bg-zinc-50 dark:bg-[#09090B] rounded-xl min-h-[96px] border border-dashed border-zinc-300 dark:border-zinc-700">
+            <!-- Populated dynamically -->
           </div>
         </div>
 
-        <!-- Modal Actions -->
-        <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
-          <button type="button" id="cancel-unit-modal-btn" class="px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-sm font-semibold transition-colors">
+        <div class="pt-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-end gap-2">
+          <button type="button" id="cancel-unit-modal-btn" class="h-9 px-4 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium transition-colors cursor-pointer">
             Cancel
           </button>
-          <button type="submit" id="save-unit-submit-btn" class="px-6 py-2.5 rounded-xl bg-yellow hover:bg-yellow-dark text-charcoal text-sm font-bold shadow transition-all">
+          <button type="submit" id="save-unit-submit-btn" class="h-9 px-5 rounded-lg bg-yellow hover:bg-yellow-dark text-charcoal text-xs font-semibold transition-colors cursor-pointer">
             Save Unit
           </button>
         </div>
       </form>
     </div>
-  </div>
+  </dialog>
 
-  <!-- ================= MODAL: PAYMENT PROOF INSPECTION ================= -->
-  <div id="proof-inspect-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl overflow-hidden flex flex-col">
-      <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+  <!-- ================= DIALOG: PAYMENT PROOF INSPECTION ================= -->
+  <dialog id="proof-inspect-modal" closedby="any" aria-labelledby="proof-modal-title" class="mp-dialog w-[94vw] max-w-lg rounded-xl">
+    <div class="bg-white dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800 rounded-xl w-full p-5 shadow-xl overflow-hidden flex flex-col">
+      <div class="flex items-start justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
         <div>
-          <h3 class="font-bold text-charcoal" id="proof-modal-title">Payment Proof</h3>
-          <span class="text-xs text-gray-500 block" id="proof-modal-ref">Ref: </span>
-          <span class="text-[11px] text-gray-500 block mt-0.5" id="proof-modal-meta"></span>
+          <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-50" id="proof-modal-title">Payment Proof</h3>
+          <span class="text-xs text-zinc-500 dark:text-zinc-400 block font-mono mt-0.5" id="proof-modal-ref">Ref: </span>
+          <span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5" id="proof-modal-meta"></span>
         </div>
-        <button id="close-proof-modal-btn" class="text-gray-400 hover:text-charcoal text-2xl leading-none">&times;</button>
+        <button type="button" id="close-proof-modal-btn" class="p-1 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
-      <div class="py-4 flex-1 flex items-center justify-center bg-gray-50 rounded-xl my-3 max-h-[60vh] overflow-hidden">
-        <img id="proof-modal-img" src="" class="max-w-full max-h-[55vh] object-contain rounded-lg shadow-sm" />
+      <div class="py-4 flex-1 flex items-center justify-center bg-zinc-50 dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg my-3 max-h-[60vh] overflow-hidden">
+        <img id="proof-modal-img" src="" alt="Submitted payment receipt" class="max-w-full max-h-[55vh] object-contain rounded" />
       </div>
-      <div class="flex items-center justify-between gap-3 pt-2">
-        <a id="proof-modal-open-link" href="#" target="_blank" class="text-xs font-semibold text-blue-600 hover:underline hidden">Open Full Image</a>
-        <div class="flex items-center justify-end gap-3 ml-auto">
-          <button id="proof-cancel-booking-btn" class="px-4 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-colors">
-            Decline & Cancel
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <a id="proof-modal-open-link" href="#" target="_blank" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline hidden items-center gap-1">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Open Full Image
+        </a>
+        <div class="flex items-center justify-end gap-2 ml-auto">
+          <button type="button" id="proof-cancel-booking-btn" class="h-8 px-3.5 rounded-lg border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-medium transition-colors cursor-pointer">
+            Decline &amp; Cancel
           </button>
-          <button id="proof-approve-booking-btn" class="px-5 py-2 rounded-xl bg-green-500 hover:bg-green-600 text-white text-xs font-bold shadow transition-all flex items-center gap-1.5">
-            <i class="fas fa-check"></i> Approve & Confirm Booking
+          <button type="button" id="proof-approve-booking-btn" class="h-8 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i> Approve &amp; Confirm
           </button>
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- ================= MODAL: BOOKING DETAILS & ADD PAYMENT ================= -->
-  <div id="admin-booking-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="p-5 border-b border-gray-100 flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-lg text-charcoal" id="admin-bm-guest">Booking Details</h3>
-          <p class="text-xs text-gray-500" id="admin-bm-sub">-</p>
+  <!-- ================= SLIDE-OVER DRAWER: BOOKING DETAILS & PROOF INSPECTOR ================= -->
+  <dialog id="admin-booking-modal" closedby="any" aria-labelledby="admin-bm-guest" class="mp-drawer">
+    <div class="bg-white dark:bg-[#18181B] border-l border-zinc-200 dark:border-zinc-800 h-full w-full flex flex-col overflow-hidden">
+      <!-- Drawer Header -->
+      <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h3 class="font-semibold text-base text-zinc-900 dark:text-zinc-50 truncate" id="admin-bm-guest">Booking Details</h3>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 truncate font-mono mt-0.5" id="admin-bm-sub">-</p>
         </div>
-        <button id="close-admin-bm-btn" class="text-gray-400 hover:text-charcoal text-2xl leading-none">&times;</button>
+        <button type="button" id="close-admin-bm-btn" class="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer" aria-label="Close drawer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
-      <div class="p-6 overflow-y-auto space-y-5 flex-1">
-        <!-- Balance Summary -->
-        <div class="grid grid-cols-3 gap-3 bg-gray-50 p-4 rounded-2xl border border-gray-200 text-center">
+
+      <!-- Drawer Body -->
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- Balance Summary Strip -->
+        <div class="grid grid-cols-3 gap-3 bg-zinc-50 dark:bg-[#111113] p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800">
           <div>
-            <span class="text-[10px] uppercase text-gray-500 font-bold block">Total Booking</span>
-            <strong class="text-base text-charcoal" id="admin-bm-total">₱0</strong>
+            <span class="text-[10px] uppercase text-zinc-500 dark:text-zinc-400 font-medium block">Total Booking</span>
+            <strong class="text-base tabular-nums text-zinc-900 dark:text-zinc-50" id="admin-bm-total">₱0</strong>
           </div>
           <div>
-            <span class="text-[10px] uppercase text-green-600 font-bold block">Verified Paid</span>
-            <strong class="text-base text-green-700" id="admin-bm-paid">₱0</strong>
+            <span class="text-[10px] uppercase text-emerald-600 dark:text-emerald-400 font-medium block">Verified Paid</span>
+            <strong class="text-base tabular-nums text-emerald-600 dark:text-emerald-400" id="admin-bm-paid">₱0</strong>
           </div>
           <div>
-            <span class="text-[10px] uppercase text-amber-600 font-bold block">Remaining Balance</span>
-            <strong class="text-base text-amber-700" id="admin-bm-balance">₱0</strong>
+            <span class="text-[10px] uppercase text-amber-600 dark:text-amber-400 font-medium block">Balance</span>
+            <strong class="text-base tabular-nums text-amber-600 dark:text-amber-400" id="admin-bm-balance">₱0</strong>
+          </div>
+        </div>
+
+        <!-- Quick Actions Strip inside Drawer (shown when booking has proof / needs approval) -->
+        <div id="admin-bm-quick-actions" class="hidden flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/20">
+          <span class="text-xs font-medium text-amber-900 dark:text-amber-200">Awaiting booking confirmation</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="drawer-decline-booking-btn" class="h-8 px-3 rounded-lg border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-medium cursor-pointer">
+              Decline
+            </button>
+            <button type="button" id="drawer-approve-booking-btn" class="h-8 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i> Approve &amp; Confirm
+            </button>
           </div>
         </div>
 
         <!-- Complete Booking & Transaction Overview -->
-        <div id="admin-bm-booking-details" class="bg-gray-50 p-4 rounded-2xl border border-gray-200 space-y-3 text-xs">
-          <!-- Populated dynamically via admin.js -->
+        <div id="admin-bm-booking-details" class="bg-zinc-50 dark:bg-[#111113] p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3 text-xs">
+          <!-- Populated via admin.js -->
         </div>
 
         <!-- Guest List & Authorization Letter -->
-        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200 space-y-3">
+        <div class="bg-zinc-50 dark:bg-[#111113] p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3">
           <div>
-            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">Guests on Booking (<span id="admin-bm-guest-count">1</span> pax)</h4>
-            <ul id="admin-bm-guests-list" class="text-xs text-charcoal space-y-1"></ul>
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1.5">Guests on Booking (<span id="admin-bm-guest-count" class="tabular-nums">1</span> pax)</h4>
+            <ul id="admin-bm-guests-list" class="text-xs text-zinc-900 dark:text-zinc-100 space-y-1"></ul>
           </div>
-          <div class="border-t border-gray-200 pt-3 space-y-2">
+          <div class="border-t border-zinc-200 dark:border-zinc-800 pt-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <h4 class="text-xs font-bold uppercase tracking-wider text-gray-600">Authorization Letter</h4>
-              <button type="button" id="admin-bm-copy-auth-btn" class="px-2.5 py-1 rounded-lg bg-charcoal text-white text-[11px] font-bold hover:opacity-90">
-                <i class="fas fa-copy mr-1"></i> Copy Letter
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Authorization Letter</h4>
+              <button type="button" id="admin-bm-copy-auth-btn" class="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copy Letter
               </button>
             </div>
-            <textarea id="admin-bm-auth-letter" rows="7" class="w-full bg-white border border-gray-200 rounded-xl p-2.5 text-xs font-mono text-charcoal outline-none"></textarea>
+            <textarea id="admin-bm-auth-letter" rows="7" class="w-full bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg p-2.5 text-xs font-mono text-zinc-900 dark:text-zinc-100 outline-none"></textarea>
           </div>
         </div>
 
-        <!-- Linked Payments List -->
+        <!-- Linked Payments & Proof Previews -->
         <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">Linked Payments</h4>
-          <div id="admin-bm-payments-list" class="space-y-2 text-xs"></div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-2">Linked Payments &amp; Proof</h4>
+          <div id="admin-bm-payments-list" class="space-y-2.5 text-xs"></div>
         </div>
 
-        <!-- Add Payment Toggle + Form (hidden when Paid) -->
-        <div id="admin-bm-add-payment-wrap" class="border-t border-gray-200 pt-4 space-y-3">
+        <!-- Add Payment Toggle + Form -->
+        <div id="admin-bm-add-payment-wrap" class="border-t border-zinc-200 dark:border-zinc-800 pt-4 space-y-3">
           <div class="flex items-center justify-between">
-            <label class="flex items-center gap-2 text-sm font-bold text-charcoal cursor-pointer">
-              <input type="checkbox" id="admin-bm-toggle-add-pay" class="rounded border-gray-300" />
-              <span>Add Payment (Remaining: <span id="admin-bm-rem-inline">₱0</span>)</span>
+            <label class="flex items-center gap-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100 cursor-pointer">
+              <input type="checkbox" id="admin-bm-toggle-add-pay" class="rounded border-zinc-300 dark:border-zinc-700" />
+              <span>Add Payment (Remaining: <span id="admin-bm-rem-inline" class="tabular-nums">₱0</span>)</span>
             </label>
           </div>
-          <form id="admin-bm-add-payment-form" class="hidden space-y-3 bg-gray-50 p-4 rounded-2xl border border-gray-200">
-            <div id="admin-bm-mop-buttons" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <!-- Populated dynamically from synced payment modes -->
-            </div>
-            <div id="admin-bm-recipient-box" class="bg-white p-3 rounded-xl border border-gray-200 text-xs flex items-center justify-between gap-3">
+          <form id="admin-bm-add-payment-form" class="hidden space-y-3 bg-zinc-50 dark:bg-[#111113] p-4 rounded-xl border border-zinc-200 dark:border-zinc-800">
+            <div id="admin-bm-mop-buttons" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            <div id="admin-bm-recipient-box" class="bg-white dark:bg-[#09090B] p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs flex items-center justify-between gap-3">
               <div>
-                <div class="font-bold text-charcoal" id="admin-rec-name">-</div>
-                <div class="font-mono font-bold text-gray-700" id="admin-rec-num">-</div>
+                <div class="font-semibold text-zinc-900 dark:text-zinc-100" id="admin-rec-name">-</div>
+                <div class="font-mono font-semibold text-zinc-700 dark:text-zinc-300" id="admin-rec-num">-</div>
               </div>
-              <img id="admin-rec-qr" src="/mp.png" class="w-16 h-16 object-contain rounded-lg border bg-white p-0.5 hidden" />
+              <img id="admin-rec-qr" src="/mp.png" alt="Recipient payment QR" class="w-16 h-16 object-contain rounded border border-zinc-200 bg-white p-0.5 hidden" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1">Amount (₱) *</label>
-                <input type="number" id="admin-pay-amount" min="1" step="0.01" required class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs" />
+                <label for="admin-pay-amount" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Amount (₱) *</label>
+                <input type="number" id="admin-pay-amount" min="1" step="0.01" required class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs tabular-nums text-zinc-900 dark:text-zinc-100 outline-none" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Date *</label>
-                <input type="date" id="admin-pay-date" required class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs" />
+                <label for="admin-pay-date" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Payment Date *</label>
+                <input type="date" id="admin-pay-date" required class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 text-xs text-zinc-900 dark:text-zinc-100 outline-none" />
               </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Reference No.</label>
-              <input type="text" id="admin-pay-ref" placeholder="Transaction reference" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono" />
+              <label for="admin-pay-ref" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Reference No.</label>
+              <input type="text" id="admin-pay-ref" placeholder="Transaction reference" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs font-mono text-zinc-900 dark:text-zinc-100 outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Proof Image (Required) *</label>
-              <input type="file" id="admin-pay-file" accept="image/*" required class="w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-yellow file:text-charcoal" />
+              <label for="admin-pay-file" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Payment Proof Image *</label>
+              <input type="file" id="admin-pay-file" accept="image/*" required class="w-full text-xs text-zinc-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-yellow file:text-charcoal cursor-pointer" />
             </div>
-            <button type="submit" id="admin-pay-submit-btn" class="w-full bg-yellow hover:bg-yellow-dark text-charcoal font-bold py-2.5 rounded-xl text-xs shadow">
+            <button type="submit" id="admin-pay-submit-btn" class="w-full h-9 bg-yellow hover:bg-yellow-dark text-charcoal font-semibold rounded-lg text-xs transition-colors cursor-pointer">
               Save Payment
             </button>
           </form>
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- ================= MODAL: CONVERT BLOCKED DATES TO BOOKING ================= -->
-  <div id="convert-blocked-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-        <h3 class="font-bold text-charcoal">Convert Blocked Dates to Booking</h3>
-        <button id="close-convert-modal-btn" class="text-gray-400 hover:text-charcoal text-2xl leading-none">&times;</button>
+  <!-- ================= DIALOG: CONVERT BLOCKED DATES TO BOOKING ================= -->
+  <dialog id="convert-blocked-modal" closedby="any" aria-labelledby="convert-modal-title" class="mp-dialog w-[94vw] max-w-lg rounded-xl">
+    <div class="bg-white dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800 rounded-xl w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
+        <h3 id="convert-modal-title" class="font-semibold text-sm text-zinc-900 dark:text-zinc-50">Convert Blocked Dates to Booking</h3>
+        <button type="button" id="close-convert-modal-btn" class="p-1 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
       <form id="convert-blocked-form" class="space-y-3 text-xs">
         <input type="hidden" id="convert-booking-id" />
-        <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 font-semibold text-charcoal" id="convert-booking-summary"></div>
+        <div class="bg-zinc-50 dark:bg-[#111113] p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 font-medium text-zinc-900 dark:text-zinc-100" id="convert-booking-summary"></div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-gray-700 mb-1">First Name *</label>
-            <input type="text" id="convert-first-name" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2" />
+            <label for="convert-first-name" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">First Name *</label>
+            <input type="text" id="convert-first-name" required class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none" />
           </div>
           <div>
-            <label class="block font-semibold text-gray-700 mb-1">Last Name *</label>
-            <input type="text" id="convert-last-name" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2" />
+            <label for="convert-last-name" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Last Name *</label>
+            <input type="text" id="convert-last-name" required class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-gray-700 mb-1">Phone</label>
-            <input type="tel" id="convert-phone" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2" />
+            <label for="convert-source" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Booking Source *</label>
+            <select id="convert-source" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 font-medium text-zinc-900 dark:text-zinc-100 outline-none">
+              <option value="direct">Direct Booking</option>
+            </select>
+            <p class="text-[10px] text-zinc-400 mt-0.5">Airbnb &amp; Booking.com import automatically via iCal.</p>
           </div>
           <div>
-            <label class="block font-semibold text-gray-700 mb-1">Total Amount (₱) *</label>
-            <input type="number" id="convert-total" min="0" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 font-bold" />
+            <label for="convert-phone" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Phone</label>
+            <input type="tel" id="convert-phone" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none" />
           </div>
         </div>
-        <button type="submit" id="convert-submit-btn" class="w-full bg-yellow hover:bg-yellow-dark text-charcoal font-bold py-2.5 rounded-xl shadow">
+        <div class="grid grid-cols-2 gap-3 items-end">
+          <div>
+            <label for="convert-total" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Total Amount (₱) *</label>
+            <input type="number" id="convert-total" min="0" required class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 font-semibold tabular-nums text-zinc-900 dark:text-zinc-100 outline-none" />
+          </div>
+          <div class="space-y-1.5 pb-1">
+            <label class="flex items-center gap-2 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
+              <input type="checkbox" id="convert-custom-amount" checked class="rounded border-zinc-300 dark:border-zinc-700" />
+              <span>Custom Amount</span>
+            </label>
+            <label class="flex items-center gap-2 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
+              <input type="checkbox" id="convert-waive-deposit" class="rounded border-zinc-300 dark:border-zinc-700" />
+              <span id="convert-waive-deposit-label">Waive Security Deposit (₱1,000)</span>
+            </label>
+          </div>
+        </div>
+        <button type="submit" id="convert-submit-btn" class="w-full h-9 bg-yellow hover:bg-yellow-dark text-charcoal font-semibold rounded-lg transition-colors cursor-pointer">
           Convert to Booking
         </button>
       </form>
     </div>
-  </div>
+  </dialog>
 
-  <!-- Toast Notification -->
-  <div id="admin-toast" class="fixed bottom-6 right-6 z-50 bg-charcoal text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none">
-    <i class="fas fa-check-circle text-yellow" id="toast-icon"></i>
+  <!-- Toast Notification (Basecoat / Popover top layer safe) -->
+  <div id="admin-toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 border border-zinc-800 dark:border-zinc-300 text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-2 transform translate-y-16 opacity-0 transition-all duration-200 pointer-events-none">
+    <span id="toast-icon" class="inline-flex items-center"></span>
     <span id="toast-text">Success message</span>
   </div>
 
-  <script type="module" src="/admin/admin.js?v=3.2"></script>
+  <script type="module" src="/admin/admin.js?v=4.0"></script>
 </body>
 </html>
