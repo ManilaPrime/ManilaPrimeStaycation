@@ -59,6 +59,10 @@ let paymentSettingsLoadedOnce = false;
 let currentChatsList = [];
 let activeChatId = null;
 let activeProofBooking = null;
+let activeProofItems = [];
+let activeProofIndex = 0;
+let proofZoom = 1;
+let proofRotation = 0;
 
 // Temporary gallery images for the unit modal currently being edited
 let modalUnitImages = [];
@@ -1126,6 +1130,11 @@ function getBookingSourceDisplay(b) {
   };
 }
 
+function getPaymentReceiptUrl(p) {
+  if (!p) return "";
+  return p.receiptUrl || p.paymentReceiptUrl || p.imageUrl || p.proofUrl || "";
+}
+
 function resolveBookingLatestPaymentSummary(b) {
   const linked = currentBookingPaymentsMap.get(b.id) || [];
   const latest = linked[0] || null;
@@ -1141,10 +1150,7 @@ function resolveBookingLatestPaymentSummary(b) {
     b.bookingPayment?.method ||
     "";
   const receiptUrl =
-    latest?.receiptUrl ||
-    latest?.paymentReceiptUrl ||
-    latest?.imageUrl ||
-    latest?.proofUrl ||
+    getPaymentReceiptUrl(latest) ||
     b.paymentReceiptUrl ||
     b.bookingPayment?.receiptUrl ||
     "";
@@ -1352,15 +1358,87 @@ function setupBookingEvents() {
   const closeProofBtn = document.getElementById("close-proof-modal-btn");
   const approveProofBtn = document.getElementById("proof-approve-booking-btn");
   const cancelProofBtn = document.getElementById("proof-cancel-booking-btn");
+  const prevProofBtn = document.getElementById("proof-prev-btn");
+  const nextProofBtn = document.getElementById("proof-next-btn");
+  const zoomOutBtn = document.getElementById("proof-zoom-out-btn");
+  const zoomInBtn = document.getElementById("proof-zoom-in-btn");
+  const zoomResetBtn = document.getElementById("proof-zoom-reset-btn");
+  const rotateBtn = document.getElementById("proof-rotate-btn");
+  const proofImg = document.getElementById("proof-modal-img");
+  const proofViewport = document.getElementById("proof-viewport");
 
-  closeProofBtn.onclick = () => closeDialogEl(proofModal);
+  if (closeProofBtn) closeProofBtn.onclick = () => closeDialogEl(proofModal);
+  if (prevProofBtn) prevProofBtn.onclick = () => stepProofViewer(-1);
+  if (nextProofBtn) nextProofBtn.onclick = () => stepProofViewer(1);
+  if (zoomOutBtn) zoomOutBtn.onclick = () => setProofZoom(proofZoom - 0.35);
+  if (zoomInBtn) zoomInBtn.onclick = () => setProofZoom(proofZoom + 0.35);
+  if (zoomResetBtn) {
+    zoomResetBtn.onclick = () => {
+      proofRotation = 0;
+      setProofZoom(1);
+    };
+  }
+  if (rotateBtn) {
+    rotateBtn.onclick = () => {
+      proofRotation = (proofRotation + 90) % 360;
+      applyProofImageTransform();
+    };
+  }
+  if (proofImg) {
+    proofImg.onclick = () => {
+      setProofZoom(proofZoom > 1.05 ? 1 : 2);
+    };
+  }
+  if (proofViewport) {
+    proofViewport.addEventListener("wheel", (e) => {
+      if (!proofModal?.open) return;
+      if (e.ctrlKey || e.metaKey || proofZoom > 1) {
+        e.preventDefault();
+        setProofZoom(proofZoom + (e.deltaY < 0 ? 0.2 : -0.2));
+      }
+    }, { passive: false });
+  }
 
-  approveProofBtn.onclick = async () => {
+  document.addEventListener("keydown", (e) => {
+    if (!proofModal?.open) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      stepProofViewer(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      stepProofViewer(1);
+    } else if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      setProofZoom(proofZoom + 0.35);
+    } else if (e.key === "-") {
+      e.preventDefault();
+      setProofZoom(proofZoom - 0.35);
+    } else if (e.key === "0") {
+      e.preventDefault();
+      proofRotation = 0;
+      setProofZoom(1);
+    } else if (e.key.toLowerCase() === "r") {
+      e.preventDefault();
+      proofRotation = (proofRotation + 90) % 360;
+      applyProofImageTransform();
+    }
+  });
+
+  if (approveProofBtn) approveProofBtn.onclick = async () => {
     if (!activeProofBooking) return;
+    const targetBookingId = activeProofBooking.id;
     approveProofBtn.disabled = true;
     try {
-      await quickApproveBookingById(activeProofBooking.id, activeProofBooking);
+      await quickApproveBookingById(targetBookingId, activeProofBooking);
       closeDialogEl(proofModal);
+      const drawerEl = document.getElementById("admin-booking-modal");
+      if (drawerEl?.open && activeAdminModalBooking?.id === targetBookingId) {
+        const refreshedSnap = await getDoc(doc(db, "bookings", targetBookingId));
+        const updated = refreshedSnap.exists()
+          ? { id: refreshedSnap.id, ...refreshedSnap.data() }
+          : { ...activeAdminModalBooking, status: "confirmed", paymentStatus: "Paid" };
+        await openAdminBookingModal(updated, true);
+      }
     } catch (e) {
       alert("Approval error: " + e.message);
     } finally {
@@ -1368,12 +1446,17 @@ function setupBookingEvents() {
     }
   };
 
-  cancelProofBtn.onclick = async () => {
+  if (cancelProofBtn) cancelProofBtn.onclick = async () => {
     if (!activeProofBooking) return;
+    const targetBookingId = activeProofBooking.id;
     if (confirm("Are you sure you want to decline this booking? Dates will be freed up.")) {
       try {
-        await cancelBookingById(activeProofBooking.id);
+        await cancelBookingById(targetBookingId);
         closeDialogEl(proofModal);
+        const drawerEl = document.getElementById("admin-booking-modal");
+        if (drawerEl?.open && activeAdminModalBooking?.id === targetBookingId) {
+          closeDialogEl(drawerEl);
+        }
       } catch (e) {
         alert("Cancellation error: " + e.message);
       }
@@ -1543,31 +1626,75 @@ function renderBookingsTable(filter = activeBookingFilter) {
   refreshLucideIcons();
 }
 
-function openProofModal(booking, specificPayment = null) {
-  activeProofBooking = booking;
-  const modal = document.getElementById("proof-inspect-modal");
-  const titleDisplay = document.getElementById("proof-modal-title");
+function applyProofImageTransform() {
+  const imgDisplay = document.getElementById("proof-modal-img");
+  const viewport = document.getElementById("proof-viewport");
+  const zoomLabel = document.getElementById("proof-zoom-reset-btn");
+  if (imgDisplay) {
+    const isFit = Math.abs(proofZoom - 1) < 0.01;
+    if (isFit) {
+      imgDisplay.style.width = "";
+      imgDisplay.style.maxWidth = "";
+      imgDisplay.style.maxHeight = "";
+    } else {
+      const baseW = Math.max(260, (viewport?.clientWidth || 560) - 32);
+      const targetW = Math.round(baseW * 0.55 * proofZoom);
+      imgDisplay.style.maxWidth = "none";
+      imgDisplay.style.maxHeight = "none";
+      imgDisplay.style.width = `${targetW}px`;
+    }
+    imgDisplay.style.transform = proofRotation ? `rotate(${proofRotation}deg)` : "";
+    imgDisplay.style.transformOrigin = "center center";
+    imgDisplay.classList.toggle("cursor-zoom-out", proofZoom > 1.05);
+    imgDisplay.classList.toggle("cursor-zoom-in", proofZoom <= 1.05);
+  }
+  if (zoomLabel) {
+    zoomLabel.textContent = `${Math.round(proofZoom * 100)}%`;
+  }
+}
+
+function setProofZoom(nextZoom) {
+  proofZoom = Math.min(4, Math.max(0.5, Math.round(nextZoom * 100) / 100));
+  applyProofImageTransform();
+}
+
+function stepProofViewer(delta) {
+  if (!activeProofItems.length) return;
+  activeProofIndex = (activeProofIndex + delta + activeProofItems.length) % activeProofItems.length;
+  proofZoom = 1;
+  proofRotation = 0;
+  renderActiveProofSlide();
+}
+
+function renderActiveProofSlide() {
+  const booking = activeProofBooking;
+  if (!booking) return;
+
   const refDisplay = document.getElementById("proof-modal-ref");
   const metaDisplay = document.getElementById("proof-modal-meta");
   const imgDisplay = document.getElementById("proof-modal-img");
   const openLink = document.getElementById("proof-modal-open-link");
+  const pagerWrap = document.getElementById("proof-pager-wrap");
+  const counterEl = document.getElementById("proof-counter");
 
+  const currentItem = activeProofItems[activeProofIndex] || null;
   const summary = resolveBookingLatestPaymentSummary(booking);
-  const method = specificPayment?.method || summary.method || "Pending Method";
-  const refNum = specificPayment?.reference || summary.refNum || "None submitted";
-  const sentAt = specificPayment?.paidAt || specificPayment?.createdAt || summary.sentAt;
+  const method = currentItem?.method || summary.method || "Pending Method";
+  const refNum = currentItem?.reference || summary.refNum || "None submitted";
+  const sentAt = currentItem?.paidAt || currentItem?.createdAt || summary.sentAt;
   const sentParts = formatPaymentSentParts(sentAt);
-  const receiptUrl = specificPayment?.receiptUrl || summary.receiptUrl || "";
-  const amount = Number(specificPayment?.amount ?? summary.sentAmount ?? booking.totalAmount ?? 0);
+  const receiptUrl = getPaymentReceiptUrl(currentItem) || summary.receiptUrl || "";
+  const amount = Number(currentItem?.amount ?? summary.sentAmount ?? booking.totalAmount ?? 0);
 
-  if (titleDisplay) {
-    titleDisplay.textContent = `Payment Proof — ${booking.guestFirstName || ""} ${booking.guestLastName || ""}`.trim();
+  if (refDisplay) {
+    refDisplay.textContent = `Ref: ${refNum} • Mode: ${method} • Amount: ₱${amount.toLocaleString()}`;
   }
-  refDisplay.textContent = `Ref: ${refNum} • Mode: ${method} • Amount: ₱${amount.toLocaleString()}`;
   if (metaDisplay) {
     metaDisplay.textContent = `Unit: ${booking.unitName || booking.unitId || "—"} • Sent: ${sentParts.dateLabel}${sentParts.timeLabel ? ` ${sentParts.timeLabel}` : ""}`;
   }
-  imgDisplay.src = receiptUrl || "/mp.png";
+  if (imgDisplay) {
+    imgDisplay.src = receiptUrl || "/mp.png";
+  }
   if (openLink) {
     if (receiptUrl) {
       openLink.href = receiptUrl;
@@ -1579,6 +1706,68 @@ function openProofModal(booking, specificPayment = null) {
     }
   }
 
+  if (pagerWrap) {
+    const showPager = activeProofItems.length > 1;
+    pagerWrap.classList.toggle("hidden", !showPager);
+    pagerWrap.classList.toggle("inline-flex", showPager);
+  }
+  if (counterEl) {
+    counterEl.textContent = `${activeProofIndex + 1} / ${Math.max(1, activeProofItems.length)}`;
+  }
+
+  applyProofImageTransform();
+  refreshLucideIcons();
+}
+
+function openProofModal(booking, specificPayment = null, allPayments = null) {
+  activeProofBooking = booking;
+  const modal = document.getElementById("proof-inspect-modal");
+  const titleDisplay = document.getElementById("proof-modal-title");
+  const viewport = document.getElementById("proof-viewport");
+
+  if (titleDisplay) {
+    titleDisplay.textContent = `Payment Proof — ${booking.guestFirstName || ""} ${booking.guestLastName || ""}`.trim();
+  }
+
+  const candidatePayments = Array.isArray(allPayments) && allPayments.length > 0
+    ? allPayments
+    : (currentBookingPaymentsMap.get(booking.id) || []);
+  const itemsWithReceipts = candidatePayments.filter((p) => Boolean(getPaymentReceiptUrl(p)));
+
+  if (itemsWithReceipts.length > 0) {
+    activeProofItems = itemsWithReceipts;
+  } else if (specificPayment && getPaymentReceiptUrl(specificPayment)) {
+    activeProofItems = [specificPayment];
+  } else {
+    const summary = resolveBookingLatestPaymentSummary(booking);
+    activeProofItems = summary.receiptUrl
+      ? [{
+          id: "booking-proof",
+          method: summary.method,
+          reference: summary.refNum,
+          paidAt: summary.sentAt,
+          receiptUrl: summary.receiptUrl,
+          amount: summary.sentAmount || booking.totalAmount || 0,
+        }]
+      : [];
+  }
+
+  let startIdx = 0;
+  if (specificPayment && activeProofItems.length > 0) {
+    const targetUrl = getPaymentReceiptUrl(specificPayment);
+    const idx = activeProofItems.findIndex((p) =>
+      (specificPayment.id && p.id === specificPayment.id) ||
+      (targetUrl && getPaymentReceiptUrl(p) === targetUrl)
+    );
+    if (idx >= 0) startIdx = idx;
+  }
+
+  activeProofIndex = startIdx;
+  proofZoom = 1;
+  proofRotation = 0;
+  if (viewport) viewport.scrollTo(0, 0);
+
+  renderActiveProofSlide();
   openDialogEl(modal);
 }
 
@@ -2393,10 +2582,11 @@ async function openAdminBookingModal(booking, forceRefreshPayments = false) {
   if (listEl) {
     listEl.innerHTML = effectivePayments.length === 0
       ? `<p class="text-zinc-400 italic">No payments recorded yet.</p>`
-      : effectivePayments.map(p => {
+      : effectivePayments.map((p, pIdx) => {
           const s = String(p.status || p.paymentStatus || "").toLowerCase();
           const ver = s === "paid" || s === "verified";
           const pSent = formatPaymentSentParts(p.paidAt || p.createdAt);
+          const pReceiptUrl = getPaymentReceiptUrl(p);
           return `
             <div class="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#09090B] space-y-2.5">
               <div class="flex items-start justify-between gap-2">
@@ -2415,24 +2605,32 @@ async function openAdminBookingModal(booking, forceRefreshPayments = false) {
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  ${p.receiptUrl ? `<a href="${escapeHtml(p.receiptUrl)}" target="_blank" class="px-2 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 text-blue-600 dark:text-blue-400 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-[10px] font-medium">Open Full Image</a>` : ""}
+                  ${pReceiptUrl ? `<button type="button" class="drawer-view-proof-btn px-2 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-yellow text-[10px] font-medium cursor-pointer" data-pidx="${pIdx}">View Image</button>` : ""}
                   ${(!ver && !p.isSynthetic) ? `<button class="admin-verify-pay-btn bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-md text-[10px] font-semibold cursor-pointer" data-pid="${p.id}">Verify</button>` : ""}
                 </div>
               </div>
-              ${p.receiptUrl ? `
+              ${pReceiptUrl ? `
                 <div class="bg-zinc-50 dark:bg-[#111113] p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 flex items-center gap-3">
-                  <a href="${escapeHtml(p.receiptUrl)}" target="_blank" class="block shrink-0">
-                    <img src="${escapeHtml(p.receiptUrl)}" alt="Payment Proof" class="w-24 h-24 object-cover rounded border border-zinc-200 dark:border-zinc-700 hover:opacity-90" />
-                  </a>
-                  <div class="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    <div class="font-semibold text-zinc-900 dark:text-zinc-100 mb-0.5">Uploaded Receipt Image</div>
-                    <div>Click the image to open the full-resolution screenshot in a new tab.</div>
+                  <button type="button" class="drawer-view-proof-btn group relative block shrink-0 rounded border border-zinc-200 dark:border-zinc-700 overflow-hidden cursor-pointer hover:border-yellow" data-pidx="${pIdx}" title="Click to inspect full image">
+                    <img src="${escapeHtml(pReceiptUrl)}" alt="Payment Proof" class="w-24 h-24 object-cover group-hover:opacity-90" />
+                  </button>
+                  <div class="text-[11px] text-zinc-500 dark:text-zinc-400 space-y-1">
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">Uploaded Receipt Image</div>
+                    <div>Click thumbnail to open in the zoom/rotate viewer, or <a href="${escapeHtml(pReceiptUrl)}" target="_blank" class="text-blue-600 dark:text-blue-400 hover:underline">open in new tab</a>.</div>
                   </div>
                 </div>
               ` : `<div class="text-[11px] text-zinc-400 italic">No receipt image uploaded for this transaction.</div>`}
             </div>
           `;
         }).join("");
+
+    listEl.querySelectorAll(".drawer-view-proof-btn").forEach(btn => {
+      btn.onclick = () => {
+        const idx = parseInt(btn.getAttribute("data-pidx") || "0", 10);
+        const targetPayment = effectivePayments[idx] || null;
+        openProofModal(booking, targetPayment, effectivePayments);
+      };
+    });
 
     listEl.querySelectorAll(".admin-verify-pay-btn").forEach(btn => {
       btn.onclick = async () => {
