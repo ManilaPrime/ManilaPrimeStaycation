@@ -70,21 +70,22 @@ function layoutHtml({ title, description, canonicalUrl, jsonLd, body, robots = "
   <link rel="icon" href="/brand/favicon-32px.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/favicon-180px.png" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="/css/styles.css?v=3.5" />
+  <link rel="stylesheet" href="/css/styles.css?v=3.6" />
 </head>
 <body class="font-sans text-midnight-navy bg-mist min-h-screen flex flex-col">
   <header class="bg-white/90 backdrop-blur-md border-b border-brand-border sticky top-0 z-40 shadow-card">
-    <div class="container mx-auto h-[68px] flex items-center justify-between md:grid md:grid-cols-2 gap-4">
-      <a href="/" class="shrink-0 justify-self-start" aria-label="Manila Prime Staycation — Home">
+    <div class="container mx-auto h-[68px] flex items-center justify-between gap-4">
+      <a href="/" class="shrink-0" aria-label="Manila Prime Staycation — Home">
         <img src="/brand/horizontal-color.svg" alt="Manila Prime Staycation" width="208" height="54" class="h-10 w-auto" />
       </a>
-      <div class="flex items-center justify-end md:justify-between md:w-full gap-4">
-        <nav aria-label="Primary navigation" class="hidden md:flex flex-1 items-center justify-between pr-4 lg:pr-8 text-sm font-medium">
-          <a href="/" class="px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue transition-colors whitespace-nowrap">Home</a>
-          <a href="/units" class="px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue transition-colors whitespace-nowrap">Units</a>
-          <a href="/guide" class="px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue transition-colors whitespace-nowrap">Stay Guide</a>
-          <a href="/my-booking" class="px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue transition-colors whitespace-nowrap">My Booking</a>
+      <div class="flex items-center gap-4 shrink-0">
+        <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-2 text-sm font-medium">
+          <a href="/" class="px-3.5 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue transition-colors whitespace-nowrap">Home</a>
+          <a href="/units" class="px-3.5 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue transition-colors whitespace-nowrap">Units</a>
+          <a href="/guide" class="px-3.5 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue transition-colors whitespace-nowrap">Stay Guide</a>
+          <a href="/my-booking" class="px-3.5 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue transition-colors whitespace-nowrap">My Booking</a>
         </nav>
+        <span class="hidden md:inline-block h-5 w-px bg-brand-border" aria-hidden="true"></span>
         <a href="/book" class="btn-prime text-xs sm:text-sm px-5 py-2.5 rounded-full shrink-0 whitespace-nowrap">Book Now</a>
       </div>
     </div>

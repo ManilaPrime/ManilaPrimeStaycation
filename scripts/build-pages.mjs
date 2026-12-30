@@ -251,7 +251,7 @@ function renderHead({
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="/css/styles.css?v=3.5" />
+  <link rel="stylesheet" href="/css/styles.css?v=3.6" />
   <!-- Non-blocking Font Awesome -->
   <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" /></noscript>
@@ -262,20 +262,21 @@ function renderHead({
 function renderNavbar(activeKey) {
   const linkClass = (key) =>
     key === activeKey
-      ? "px-4 py-2 rounded-full bg-morning-blue text-prime-blue font-semibold transition-colors duration-200 whitespace-nowrap"
-      : "px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue font-medium transition-colors duration-200 whitespace-nowrap";
+      ? "px-3.5 py-2 rounded-full bg-morning-blue text-prime-blue font-semibold transition-colors duration-200 whitespace-nowrap"
+      : "px-3.5 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue font-medium transition-colors duration-200 whitespace-nowrap";
 
   return `
   <header class="bg-white/90 backdrop-blur-md shadow-card border-b border-brand-border fixed top-0 inset-x-0 z-50 transition-all duration-200" id="navbar">
-    <div class="container mx-auto h-[68px] flex items-center justify-between md:grid md:grid-cols-2 gap-4">
-      <a href="/" class="flex items-center shrink-0 justify-self-start rounded-md" aria-label="Manila Prime Staycation — Home">
+    <div class="container mx-auto h-[68px] flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center shrink-0 rounded-md" aria-label="Manila Prime Staycation — Home">
         <img src="/brand/horizontal-color.svg" alt="Manila Prime Staycation" width="208" height="54" class="h-10 sm:h-11 w-auto" />
       </a>
 
-      <div class="hidden md:flex items-center justify-between w-full gap-4">
-        <nav aria-label="Primary navigation" class="flex-1 flex items-center justify-between pr-4 lg:pr-8 text-sm">
+      <div class="hidden md:flex items-center gap-4 shrink-0">
+        <nav aria-label="Primary navigation" class="flex items-center gap-2 text-sm">
           ${NAV_LINKS.map((l) => `<a href="${l.href}" class="${linkClass(l.key)}">${l.label}</a>`).join("\n          ")}
         </nav>
+        <span class="h-5 w-px bg-brand-border" aria-hidden="true"></span>
         <a href="/book" class="btn-prime text-sm py-2.5 px-6 rounded-full shadow-sm whitespace-nowrap shrink-0">
           Book Now
         </a>
