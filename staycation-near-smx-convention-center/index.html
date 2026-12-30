@@ -170,7 +170,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="/css/styles.css?v=3.3" />
+  <link rel="stylesheet" href="/css/styles.css?v=3.4" />
   <!-- Non-blocking Font Awesome -->
   <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" /></noscript>
@@ -179,20 +179,20 @@
 <body class="font-sans text-midnight-navy bg-mist min-h-screen flex flex-col has-mobile-bar">
   
   <header class="bg-white/90 backdrop-blur-md shadow-card border-b border-brand-border fixed top-0 inset-x-0 z-50 transition-all duration-200" id="navbar">
-    <div class="container mx-auto h-[68px] flex items-center justify-between gap-4">
-      <a href="/" class="flex items-center shrink-0 rounded-md" aria-label="Manila Prime Staycation — Home">
+    <div class="container mx-auto h-[68px] flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-4">
+      <a href="/" class="flex items-center shrink-0 justify-self-start rounded-md" aria-label="Manila Prime Staycation — Home">
         <img src="/brand/horizontal-color.svg" alt="Manila Prime Staycation" width="208" height="54" class="h-10 sm:h-11 w-auto" />
       </a>
 
-      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-7 text-sm">
-        <a href="/" class="text-midnight-navy hover:text-prime-blue font-medium transition-colors duration-200">Home</a>
-        <a href="/units" class="text-midnight-navy hover:text-prime-blue font-medium transition-colors duration-200">Units</a>
-        <a href="/guide" class="text-prime-blue font-semibold transition-colors duration-200">Stay Guide</a>
-        <a href="/my-booking" class="text-midnight-navy hover:text-prime-blue font-medium transition-colors duration-200">My Booking</a>
+      <nav aria-label="Primary navigation" class="hidden md:flex items-center justify-self-center gap-1 lg:gap-2 text-sm">
+        <a href="/" class="px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue font-medium transition-colors duration-200 whitespace-nowrap">Home</a>
+        <a href="/units" class="px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue font-medium transition-colors duration-200 whitespace-nowrap">Units</a>
+        <a href="/guide" class="px-4 py-2 rounded-full bg-morning-blue text-prime-blue font-semibold transition-colors duration-200 whitespace-nowrap">Stay Guide</a>
+        <a href="/my-booking" class="px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue font-medium transition-colors duration-200 whitespace-nowrap">My Booking</a>
       </nav>
 
-      <div class="hidden md:flex items-center gap-3 shrink-0">
-        <a href="/book" class="btn-prime text-sm py-2.5 px-6 rounded-full shadow-sm">
+      <div class="hidden md:flex items-center justify-self-end gap-3 shrink-0">
+        <a href="/book" class="btn-prime text-sm py-2.5 px-6 rounded-full shadow-sm whitespace-nowrap">
           Book Now
         </a>
       </div>
@@ -206,10 +206,10 @@
 
     <nav id="mobile-menu" aria-label="Mobile navigation" class="md:hidden hidden bg-white border-t border-brand-border px-4 py-3 shadow-card">
       <div class="flex flex-col gap-2 text-sm">
-        <a href="/" class="py-2 px-2 rounded-lg hover:bg-mist text-midnight-navy hover:text-prime-blue font-medium transition-colors duration-200">Home</a>
-        <a href="/units" class="py-2 px-2 rounded-lg hover:bg-mist text-midnight-navy hover:text-prime-blue font-medium transition-colors duration-200">Units</a>
-        <a href="/guide" class="py-2 px-2 rounded-lg hover:bg-mist text-prime-blue font-semibold transition-colors duration-200">Stay Guide</a>
-        <a href="/my-booking" class="py-2 px-2 rounded-lg hover:bg-mist text-midnight-navy hover:text-prime-blue font-medium transition-colors duration-200">My Booking</a>
+        <a href="/" class="py-2 px-2 rounded-lg hover:bg-mist px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue font-medium transition-colors duration-200 whitespace-nowrap">Home</a>
+        <a href="/units" class="py-2 px-2 rounded-lg hover:bg-mist px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue font-medium transition-colors duration-200 whitespace-nowrap">Units</a>
+        <a href="/guide" class="py-2 px-2 rounded-lg hover:bg-mist px-4 py-2 rounded-full bg-morning-blue text-prime-blue font-semibold transition-colors duration-200 whitespace-nowrap">Stay Guide</a>
+        <a href="/my-booking" class="py-2 px-2 rounded-lg hover:bg-mist px-4 py-2 rounded-full text-midnight-navy hover:bg-morning-blue/60 hover:text-prime-blue font-medium transition-colors duration-200 whitespace-nowrap">My Booking</a>
         <a href="/book" class="mt-2 btn-prime py-3 px-6 rounded-full text-center">
           Book Now
         </a>
