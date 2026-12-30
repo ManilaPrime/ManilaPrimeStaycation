@@ -267,7 +267,7 @@ function renderNavbar(activeKey) {
 
   return `
   <header class="bg-white/90 backdrop-blur-md shadow-card border-b border-brand-border fixed top-0 inset-x-0 z-50 transition-all duration-200" id="navbar">
-    <div class="container mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-4">
       <a href="/" class="flex items-center shrink-0 rounded-md" aria-label="Manila Prime Staycation — Home">
         <img src="/brand/horizontal-color.svg" alt="Manila Prime Staycation" width="208" height="54" class="h-10 sm:h-11 w-auto" />
       </a>
@@ -303,7 +303,7 @@ function renderNavbar(activeKey) {
 function renderFooter() {
   return `
   <footer class="bg-midnight-navy text-white py-12 mt-auto">
-    <div class="container mx-auto px-4">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
           <a href="/" class="inline-block mb-4" aria-label="Manila Prime Staycation">
@@ -381,7 +381,7 @@ function renderFooter() {
 function renderMobileBookBar(activeKey) {
   if (activeKey === "book") return "";
   return `
-  <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-brand-border px-4 py-2.5 flex items-center justify-between gap-3 shadow-card">
+  <div class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-brand-border px-4 py-2.5 flex items-center justify-between gap-3 shadow-card">
     <div class="min-w-0 leading-tight">
       <span class="text-[11px] text-brand-ink-secondary block">Direct Rates</span>
       <strong class="text-sm text-midnight-navy block truncate">Zero Service Fees</strong>
@@ -482,7 +482,7 @@ function buildHomePage() {
   const body = `
     <!-- Hero Section -->
     <section class="relative py-12 md:py-20 bg-hero-mist border-b border-brand-border">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col md:flex-row items-center gap-10">
           <div class="md:w-1/2">
             <span class="bg-morning-blue text-harbor-blue border border-brand-border px-3.5 py-1 rounded-full text-xs font-semibold mb-5 inline-flex items-center gap-1.5">
@@ -510,7 +510,7 @@ function buildHomePage() {
             </div>
           </div>
 
-          <div class="md:w-1/2 w-full">
+          <div class="md:w-1/2 w-full lg:max-w-[560px] lg:ml-auto">
             <div class="relative overflow-hidden rounded-2xl shadow-card-hover border border-brand-border bg-white" id="hero-carousel" role="region" aria-roledescription="carousel" aria-label="Shore Residences unit gallery">
               <div class="flex transition-transform duration-500 ease-in-out" id="carousel-track">
                 <div class="min-w-full">
@@ -584,7 +584,7 @@ function buildHomePage() {
 
     <!-- 4 Authentic Highlights -->
     <section class="py-12 bg-white border-b border-brand-border">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           <div class="feature-card bg-mist rounded-2xl p-5 text-center border border-brand-border">
             <div class="bg-morning-blue w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3">
@@ -620,7 +620,7 @@ function buildHomePage() {
 
     <!-- Featured Units Preview (Limit 3 -> /units for all) -->
     <section class="py-14 bg-mist">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Featured Suites</span>
@@ -653,7 +653,7 @@ function buildHomePage() {
 
     <!-- Venue Guides Internal Link Strip -->
     <section class="py-12 bg-white border-y border-brand-border">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-8">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Plan Your Trip</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy">Where Are You Heading in Pasay?</h2>
@@ -678,7 +678,7 @@ function buildHomePage() {
 
     <!-- Final CTA + Facebook Banner -->
     <section class="py-12 bg-mist">
-      <div class="container mx-auto px-4 space-y-5">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
         <div class="rounded-2xl prime-gradient text-white p-7 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-card-hover">
           <div class="text-center md:text-left">
             <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Ready for Your MOA Staycation?</h2>
@@ -818,7 +818,7 @@ function buildUnitsPage() {
 
   const body = `
     <section class="py-10 bg-hero-mist border-b border-brand-border">
-      <div class="container mx-auto px-4 text-center max-w-2xl">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-2xl">
         <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-2">Available Condos</span>
         <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-midnight-navy mb-3">Our Units at Shore Residences</h1>
         <p class="text-sm sm:text-base text-brand-ink-secondary">
@@ -828,20 +828,20 @@ function buildUnitsPage() {
     </section>
 
     <section class="py-12 bg-mist">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 border-b border-brand-border pb-4">
-          <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <div class="flex flex-wrap items-center gap-2">
             <button type="button" class="tower-filter-btn px-4 py-2 rounded-full text-xs font-bold transition-all bg-midnight-navy text-white shadow-sm whitespace-nowrap cursor-pointer" data-filter="all">
               All Condos
             </button>
             <button type="button" class="tower-filter-btn px-4 py-2 rounded-full text-xs font-semibold transition-all bg-morning-blue text-harbor-blue hover:bg-prime-blue hover:text-white whitespace-nowrap cursor-pointer" data-filter="Shore 1">
-              Shore 1 Residences
+              Shore 1
             </button>
             <button type="button" class="tower-filter-btn px-4 py-2 rounded-full text-xs font-semibold transition-all bg-morning-blue text-harbor-blue hover:bg-prime-blue hover:text-white whitespace-nowrap cursor-pointer" data-filter="Shore 2">
-              Shore 2 Residences
+              Shore 2
             </button>
             <button type="button" class="tower-filter-btn px-4 py-2 rounded-full text-xs font-semibold transition-all bg-morning-blue text-harbor-blue hover:bg-prime-blue hover:text-white whitespace-nowrap cursor-pointer" data-filter="Shore 3">
-              Shore 3 Residences
+              Shore 3
             </button>
           </div>
           <div class="text-xs text-brand-ink-secondary shrink-0 font-medium">
@@ -906,7 +906,7 @@ function buildBookPage() {
 
   const body = `
     <section id="booking" class="py-10 sm:py-14 bg-mist">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-8 max-w-2xl mx-auto">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-2">Direct Reservation</span>
           <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-midnight-navy mb-3">Reserve Your Stay</h1>
@@ -922,17 +922,20 @@ function buildBookPage() {
 
         <!-- Visual 3-Step Booking Progress Stepper -->
         <ol id="booking-stepper" aria-label="Booking progress" class="max-w-2xl mx-auto mb-7 grid grid-cols-3 gap-2 text-xs">
-          <li data-step="1" class="flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-prime-blue text-white font-bold shadow-card">
+          <li data-step="1" class="flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-3 rounded-full bg-prime-blue text-white font-bold shadow-card">
             <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] shrink-0">1</span>
-            <span class="truncate">Dates &amp; Details</span>
+            <span class="sm:hidden">Dates</span>
+            <span class="hidden sm:inline truncate">Dates &amp; Details</span>
           </li>
-          <li data-step="2" class="flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-white border border-brand-border text-brand-ink-secondary font-semibold">
+          <li data-step="2" class="flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-3 rounded-full bg-white border border-brand-border text-brand-ink-secondary font-semibold">
             <span class="w-5 h-5 rounded-full bg-mist flex items-center justify-center text-[11px] shrink-0">2</span>
-            <span class="truncate">Payment</span>
+            <span class="sm:hidden">Pay</span>
+            <span class="hidden sm:inline truncate">Payment</span>
           </li>
-          <li data-step="3" class="flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-white border border-brand-border text-brand-ink-secondary font-semibold">
+          <li data-step="3" class="flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-3 rounded-full bg-white border border-brand-border text-brand-ink-secondary font-semibold">
             <span class="w-5 h-5 rounded-full bg-mist flex items-center justify-center text-[11px] shrink-0">3</span>
-            <span class="truncate">Confirmed</span>
+            <span class="sm:hidden">Done</span>
+            <span class="hidden sm:inline truncate">Confirmed</span>
           </li>
         </ol>
 
@@ -983,12 +986,12 @@ function buildBookPage() {
                   </div>
 
                   <div>
-                    <div class="flex items-center justify-between mb-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                       <div>
                         <span class="block text-xs font-bold text-midnight-navy uppercase tracking-wider">2. Select Dates</span>
                         <span class="text-xs text-brand-ink-secondary">Click Check-in, then Check-out</span>
                       </div>
-                      <div class="flex items-center gap-2">
+                      <div class="flex items-center justify-between sm:justify-end gap-2">
                         <button type="button" id="cal-prev-month" aria-label="Previous month" class="w-8 h-8 rounded-full border border-brand-border hover:border-prime-blue hover:bg-morning-blue flex items-center justify-center text-xs text-midnight-navy cursor-pointer">
                           <i class="fas fa-chevron-left" aria-hidden="true"></i>
                         </button>
@@ -1068,7 +1071,9 @@ function buildBookPage() {
 
                   <div class="mt-6">
                     <!-- TODO: Replace always-pass Cloudflare Turnstile test key with production Site Key -->
-                    <div class="cf-turnstile mb-3 flex justify-center" data-sitekey="${SITE.turnstileSiteKey}" data-theme="light"></div>
+                    <div class="relative z-0 overflow-hidden mb-3 flex justify-center">
+                      <div class="cf-turnstile" data-sitekey="${SITE.turnstileSiteKey}" data-theme="light"></div>
+                    </div>
                     <button type="submit" id="submit-booking-btn" class="w-full btn-prime py-3.5 px-6 rounded-xl text-sm flex items-center justify-center gap-2 shadow-card">
                       <span>Continue to Payment</span>
                       <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
@@ -1248,7 +1253,7 @@ function buildGuidePage() {
 
   const body = `
     <section class="py-10 bg-hero-mist border-b border-brand-border">
-      <div class="container mx-auto px-4 text-center max-w-2xl">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-2xl">
         <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-2">Guest Information</span>
         <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-midnight-navy mb-3">Shore Residences Stay Guide</h1>
         <p class="text-sm sm:text-base text-brand-ink-secondary mb-6">
@@ -1266,7 +1271,7 @@ function buildGuidePage() {
 
     <!-- Amenities -->
     <section id="amenities" class="py-14 bg-white scroll-mt-20">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-10">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Inside &amp; Around the Suite</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">Amenities &amp; Highlights</h2>
@@ -1307,9 +1312,9 @@ function buildGuidePage() {
           ]
             .map(
               ([icon, label]) => `
-          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4">
-            <i class="fas ${icon} text-prime-blue text-xl mb-2 block" aria-hidden="true"></i>
-            <span class="font-semibold text-midnight-navy">${label}</span>
+          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4 flex flex-col items-center justify-center gap-2">
+            <i class="fas ${icon} text-prime-blue text-xl" aria-hidden="true"></i>
+            <span class="font-semibold text-midnight-navy leading-snug">${label}</span>
           </div>`
             )
             .join("")}
@@ -1319,7 +1324,7 @@ function buildGuidePage() {
 
     <!-- Location & Distance Matrix -->
     <section id="location" class="py-14 bg-mist border-y border-brand-border scroll-mt-20">
-      <div class="container mx-auto px-4 max-w-4xl">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
         <div class="text-center mb-10">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Prime Pasay Address</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">Location &amp; Nearby Landmarks</h2>
@@ -1358,7 +1363,7 @@ function buildGuidePage() {
 
     <!-- House Rules -->
     <section id="rules" class="py-14 bg-white scroll-mt-20">
-      <div class="container mx-auto px-4 max-w-4xl">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
         <div class="text-center mb-8">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Please Read</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">House Rules &amp; Policies</h2>
@@ -1407,14 +1412,14 @@ function buildGuidePage() {
 
     <!-- Visible FAQ Accordion -->
     <section id="faq" class="py-14 bg-mist border-y border-brand-border scroll-mt-20">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         ${renderFaqAccordion(faqs, "Frequently Asked Questions")}
       </div>
     </section>
 
     <!-- Contact Section -->
     <section id="contact" class="py-14 bg-white scroll-mt-20">
-      <div class="container mx-auto px-4 max-w-4xl">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
         <div class="text-center mb-10">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Need Help?</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">Contact Us</h2>
@@ -1450,7 +1455,9 @@ function buildGuidePage() {
               <input type="text" id="contact-subject" name="contact-subject" placeholder="Subject *" class="w-full px-3.5 py-2.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required />
               <textarea id="contact-message" name="contact-message" rows="3" placeholder="Message *" class="w-full px-3.5 py-2.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required></textarea>
               <!-- TODO: Replace always-pass Cloudflare Turnstile test key with production Site Key -->
-              <div class="cf-turnstile my-1" data-sitekey="${SITE.turnstileSiteKey}" data-theme="light"></div>
+              <div class="relative z-0 overflow-hidden my-1">
+                <div class="cf-turnstile" data-sitekey="${SITE.turnstileSiteKey}" data-theme="light"></div>
+              </div>
               <button type="submit" class="w-full btn-prime text-sm py-2.5 px-6 rounded-xl">
                 Send Message
               </button>
@@ -1557,7 +1564,7 @@ function buildVenuePage({
 
   const body = `
     <section class="py-10 sm:py-14 bg-hero-mist border-b border-brand-border">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" class="text-xs text-brand-ink-secondary mb-5 flex items-center gap-2">
           <a href="/" class="hover:text-midnight-navy">Home</a>
           <span>/</span>
@@ -1581,7 +1588,7 @@ function buildVenuePage({
     </section>
 
     <section class="py-12 bg-white">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-12">
           ${highlights
             .map(
@@ -1630,7 +1637,7 @@ function buildVenuePage({
     </section>
 
     <section class="py-12 bg-mist border-t border-brand-border">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         ${renderFaqAccordion(faqs, "Quick Answers")}
       </div>
     </section>

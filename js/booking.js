@@ -119,13 +119,13 @@ function updateBookingStepper(activeStep) {
     const step = parseInt(li.getAttribute("data-step") || "1", 10);
     const num = li.querySelector("span:first-child");
     if (step === activeStep) {
-      li.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-prime-blue text-white font-bold shadow-card";
+      li.className = "flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-3 rounded-full bg-prime-blue text-white font-bold shadow-card";
       if (num) num.className = "w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] shrink-0";
     } else if (step < activeStep) {
-      li.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold";
+      li.className = "flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-3 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold";
       if (num) num.className = "w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] shrink-0";
     } else {
-      li.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-white border border-brand-border text-brand-ink-secondary font-semibold";
+      li.className = "flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-3 rounded-full bg-white border border-brand-border text-brand-ink-secondary font-semibold";
       if (num) num.className = "w-5 h-5 rounded-full bg-mist flex items-center justify-center text-[11px] shrink-0";
     }
   });

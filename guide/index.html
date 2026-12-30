@@ -219,7 +219,7 @@
 <body class="font-sans text-midnight-navy bg-mist min-h-screen flex flex-col has-mobile-bar">
   
   <header class="bg-white/90 backdrop-blur-md shadow-card border-b border-brand-border fixed top-0 inset-x-0 z-50 transition-all duration-200" id="navbar">
-    <div class="container mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-4">
       <a href="/" class="flex items-center shrink-0 rounded-md" aria-label="Manila Prime Staycation — Home">
         <img src="/brand/horizontal-color.svg" alt="Manila Prime Staycation" width="208" height="54" class="h-10 sm:h-11 w-auto" />
       </a>
@@ -259,7 +259,7 @@
   <main class="flex-1 pt-[68px]">
     
     <section class="py-10 bg-hero-mist border-b border-brand-border">
-      <div class="container mx-auto px-4 text-center max-w-2xl">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-2xl">
         <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-2">Guest Information</span>
         <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-midnight-navy mb-3">Shore Residences Stay Guide</h1>
         <p class="text-sm sm:text-base text-brand-ink-secondary mb-6">
@@ -277,7 +277,7 @@
 
     <!-- Amenities -->
     <section id="amenities" class="py-14 bg-white scroll-mt-20">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-10">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Inside &amp; Around the Suite</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">Amenities &amp; Highlights</h2>
@@ -309,29 +309,29 @@
 
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center text-xs">
           
-          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4">
-            <i class="fas fa-wifi text-prime-blue text-xl mb-2 block" aria-hidden="true"></i>
-            <span class="font-semibold text-midnight-navy">Fast Fiber WiFi</span>
+          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4 flex flex-col items-center justify-center gap-2">
+            <i class="fas fa-wifi text-prime-blue text-xl" aria-hidden="true"></i>
+            <span class="font-semibold text-midnight-navy leading-snug">Fast Fiber WiFi</span>
           </div>
-          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4">
-            <i class="fas fa-tv text-prime-blue text-xl mb-2 block" aria-hidden="true"></i>
-            <span class="font-semibold text-midnight-navy">Smart TV + Netflix</span>
+          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4 flex flex-col items-center justify-center gap-2">
+            <i class="fas fa-tv text-prime-blue text-xl" aria-hidden="true"></i>
+            <span class="font-semibold text-midnight-navy leading-snug">Smart TV + Netflix</span>
           </div>
-          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4">
-            <i class="fas fa-snowflake text-prime-blue text-xl mb-2 block" aria-hidden="true"></i>
-            <span class="font-semibold text-midnight-navy">Air Conditioning</span>
+          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4 flex flex-col items-center justify-center gap-2">
+            <i class="fas fa-snowflake text-prime-blue text-xl" aria-hidden="true"></i>
+            <span class="font-semibold text-midnight-navy leading-snug">Air Conditioning</span>
           </div>
-          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4">
-            <i class="fas fa-utensils text-prime-blue text-xl mb-2 block" aria-hidden="true"></i>
-            <span class="font-semibold text-midnight-navy">Full Kitchenette</span>
+          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4 flex flex-col items-center justify-center gap-2">
+            <i class="fas fa-utensils text-prime-blue text-xl" aria-hidden="true"></i>
+            <span class="font-semibold text-midnight-navy leading-snug">Full Kitchenette</span>
           </div>
-          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4">
-            <i class="fas fa-shower text-prime-blue text-xl mb-2 block" aria-hidden="true"></i>
-            <span class="font-semibold text-midnight-navy">Hot & Cold Shower</span>
+          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4 flex flex-col items-center justify-center gap-2">
+            <i class="fas fa-shower text-prime-blue text-xl" aria-hidden="true"></i>
+            <span class="font-semibold text-midnight-navy leading-snug">Hot & Cold Shower</span>
           </div>
-          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4">
-            <i class="fas fa-bed text-prime-blue text-xl mb-2 block" aria-hidden="true"></i>
-            <span class="font-semibold text-midnight-navy">Hotel-Grade Linens</span>
+          <div class="amenity-icon bg-mist border border-brand-border rounded-xl p-4 flex flex-col items-center justify-center gap-2">
+            <i class="fas fa-bed text-prime-blue text-xl" aria-hidden="true"></i>
+            <span class="font-semibold text-midnight-navy leading-snug">Hotel-Grade Linens</span>
           </div>
         </div>
       </div>
@@ -339,7 +339,7 @@
 
     <!-- Location & Distance Matrix -->
     <section id="location" class="py-14 bg-mist border-y border-brand-border scroll-mt-20">
-      <div class="container mx-auto px-4 max-w-4xl">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
         <div class="text-center mb-10">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Prime Pasay Address</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">Location &amp; Nearby Landmarks</h2>
@@ -402,7 +402,7 @@
 
     <!-- House Rules -->
     <section id="rules" class="py-14 bg-white scroll-mt-20">
-      <div class="container mx-auto px-4 max-w-4xl">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
         <div class="text-center mb-8">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Please Read</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">House Rules &amp; Policies</h2>
@@ -451,7 +451,7 @@
 
     <!-- Visible FAQ Accordion -->
     <section id="faq" class="py-14 bg-mist border-y border-brand-border scroll-mt-20">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         
     <div class="max-w-3xl mx-auto">
       <div class="text-center mb-8">
@@ -548,7 +548,7 @@
 
     <!-- Contact Section -->
     <section id="contact" class="py-14 bg-white scroll-mt-20">
-      <div class="container mx-auto px-4 max-w-4xl">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
         <div class="text-center mb-10">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Need Help?</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">Contact Us</h2>
@@ -584,7 +584,9 @@
               <input type="text" id="contact-subject" name="contact-subject" placeholder="Subject *" class="w-full px-3.5 py-2.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required />
               <textarea id="contact-message" name="contact-message" rows="3" placeholder="Message *" class="w-full px-3.5 py-2.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required></textarea>
               <!-- TODO: Replace always-pass Cloudflare Turnstile test key with production Site Key -->
-              <div class="cf-turnstile my-1" data-sitekey="1x00000000000000000000AA" data-theme="light"></div>
+              <div class="relative z-0 overflow-hidden my-1">
+                <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA" data-theme="light"></div>
+              </div>
               <button type="submit" class="w-full btn-prime text-sm py-2.5 px-6 rounded-xl">
                 Send Message
               </button>
@@ -599,7 +601,7 @@
   </main>
   
   <footer class="bg-midnight-navy text-white py-12 mt-auto">
-    <div class="container mx-auto px-4">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
           <a href="/" class="inline-block mb-4" aria-label="Manila Prime Staycation">
@@ -674,7 +676,7 @@
     </div>
   </footer>
   
-  <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-brand-border px-4 py-2.5 flex items-center justify-between gap-3 shadow-card">
+  <div class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-brand-border px-4 py-2.5 flex items-center justify-between gap-3 shadow-card">
     <div class="min-w-0 leading-tight">
       <span class="text-[11px] text-brand-ink-secondary block">Direct Rates</span>
       <strong class="text-sm text-midnight-navy block truncate">Zero Service Fees</strong>

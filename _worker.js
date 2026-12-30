@@ -74,7 +74,7 @@ function layoutHtml({ title, description, canonicalUrl, jsonLd, body, robots = "
 </head>
 <body class="font-sans text-midnight-navy bg-mist min-h-screen flex flex-col">
   <header class="bg-white/90 backdrop-blur-md border-b border-brand-border sticky top-0 z-40 shadow-card">
-    <div class="container mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-4">
       <a href="/" class="shrink-0" aria-label="Manila Prime Staycation — Home">
         <img src="/brand/horizontal-color.svg" alt="Manila Prime Staycation" width="208" height="54" class="h-10 w-auto" />
       </a>
@@ -89,7 +89,7 @@ function layoutHtml({ title, description, canonicalUrl, jsonLd, body, robots = "
   </header>
   <main class="flex-1">${body}</main>
   <footer class="bg-midnight-navy text-white py-10 text-center text-xs text-slate-300">
-    <div class="container mx-auto px-4 space-y-3">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
       <a href="/" class="inline-block"><img src="/brand/horizontal-white.svg" alt="Manila Prime Staycation" width="208" height="54" class="h-10 w-auto mx-auto" /></a>
       <p>&copy; 2026 Manila Prime Staycation • Shore Residences, Pasay City</p>
       <p>
@@ -257,7 +257,7 @@ ${urls
         ],
         body: `
           <section class="py-10 bg-white">
-            <div class="container mx-auto px-4 max-w-5xl">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
               <nav class="text-xs text-brand-ink-secondary mb-4">
                 <a href="/" class="hover:text-midnight-navy">Home</a> /
                 <a href="/units" class="hover:text-midnight-navy">Units</a> /
@@ -332,14 +332,14 @@ ${urls
         ],
         body: `
           <section class="py-12 bg-hero-mist border-b border-brand-border">
-            <div class="container mx-auto px-4 max-w-4xl text-center">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl text-center">
               <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-2">Pasay City &amp; MOA Complex</span>
               <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-midnight-navy mb-3">Upcoming Events &amp; Staycation Guides</h1>
               <p class="text-sm sm:text-base text-brand-ink-secondary">Stay a short walk from SM Mall of Asia Arena, SMX Convention Center, and MOA Concert Grounds.</p>
             </div>
           </section>
           <section class="py-12 bg-mist">
-            <div class="container mx-auto px-4 max-w-4xl space-y-6">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl space-y-6">
               ${events.length
                 ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">${events
                     .map(
@@ -420,7 +420,7 @@ ${urls
         ],
         body: `
           <section class="py-12 bg-white">
-            <div class="container mx-auto px-4 max-w-4xl space-y-6">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl space-y-6">
               <nav class="text-xs text-brand-ink-secondary">
                 <a href="/" class="hover:text-midnight-navy">Home</a> /
                 <a href="/events" class="hover:text-midnight-navy">Events</a> /

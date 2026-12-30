@@ -75,10 +75,10 @@ function renderChatWidget() {
     </div>
     <button 
       id="mp-chat-toggle-btn" 
-      class="bg-prime-blue hover:bg-harbor-blue text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-105 relative group border-2 border-white cursor-pointer"
+      class="bg-prime-blue hover:bg-harbor-blue text-white w-12 h-12 md:w-14 md:h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-105 relative group border-2 border-white cursor-pointer"
       title="Chat with us" aria-label="Open chat assistant"
     >
-      <i class="fas fa-comment-dots text-2xl group-hover:scale-110 transition-transform" aria-hidden="true"></i>
+      <i class="fas fa-comment-dots text-xl md:text-2xl group-hover:scale-110 transition-transform" aria-hidden="true"></i>
       <span class="absolute top-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full"></span>
     </button>
   `;

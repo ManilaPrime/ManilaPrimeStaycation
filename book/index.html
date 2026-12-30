@@ -75,7 +75,7 @@
 <body class="font-sans text-midnight-navy bg-mist min-h-screen flex flex-col ">
   
   <header class="bg-white/90 backdrop-blur-md shadow-card border-b border-brand-border fixed top-0 inset-x-0 z-50 transition-all duration-200" id="navbar">
-    <div class="container mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-4">
       <a href="/" class="flex items-center shrink-0 rounded-md" aria-label="Manila Prime Staycation — Home">
         <img src="/brand/horizontal-color.svg" alt="Manila Prime Staycation" width="208" height="54" class="h-10 sm:h-11 w-auto" />
       </a>
@@ -115,7 +115,7 @@
   <main class="flex-1 pt-[68px]">
     
     <section id="booking" class="py-10 sm:py-14 bg-mist">
-      <div class="container mx-auto px-4">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-8 max-w-2xl mx-auto">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-2">Direct Reservation</span>
           <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-midnight-navy mb-3">Reserve Your Stay</h1>
@@ -131,17 +131,20 @@
 
         <!-- Visual 3-Step Booking Progress Stepper -->
         <ol id="booking-stepper" aria-label="Booking progress" class="max-w-2xl mx-auto mb-7 grid grid-cols-3 gap-2 text-xs">
-          <li data-step="1" class="flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-prime-blue text-white font-bold shadow-card">
+          <li data-step="1" class="flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-3 rounded-full bg-prime-blue text-white font-bold shadow-card">
             <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] shrink-0">1</span>
-            <span class="truncate">Dates &amp; Details</span>
+            <span class="sm:hidden">Dates</span>
+            <span class="hidden sm:inline truncate">Dates &amp; Details</span>
           </li>
-          <li data-step="2" class="flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-white border border-brand-border text-brand-ink-secondary font-semibold">
+          <li data-step="2" class="flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-3 rounded-full bg-white border border-brand-border text-brand-ink-secondary font-semibold">
             <span class="w-5 h-5 rounded-full bg-mist flex items-center justify-center text-[11px] shrink-0">2</span>
-            <span class="truncate">Payment</span>
+            <span class="sm:hidden">Pay</span>
+            <span class="hidden sm:inline truncate">Payment</span>
           </li>
-          <li data-step="3" class="flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-white border border-brand-border text-brand-ink-secondary font-semibold">
+          <li data-step="3" class="flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-3 rounded-full bg-white border border-brand-border text-brand-ink-secondary font-semibold">
             <span class="w-5 h-5 rounded-full bg-mist flex items-center justify-center text-[11px] shrink-0">3</span>
-            <span class="truncate">Confirmed</span>
+            <span class="sm:hidden">Done</span>
+            <span class="hidden sm:inline truncate">Confirmed</span>
           </li>
         </ol>
 
@@ -192,12 +195,12 @@
                   </div>
 
                   <div>
-                    <div class="flex items-center justify-between mb-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                       <div>
                         <span class="block text-xs font-bold text-midnight-navy uppercase tracking-wider">2. Select Dates</span>
                         <span class="text-xs text-brand-ink-secondary">Click Check-in, then Check-out</span>
                       </div>
-                      <div class="flex items-center gap-2">
+                      <div class="flex items-center justify-between sm:justify-end gap-2">
                         <button type="button" id="cal-prev-month" aria-label="Previous month" class="w-8 h-8 rounded-full border border-brand-border hover:border-prime-blue hover:bg-morning-blue flex items-center justify-center text-xs text-midnight-navy cursor-pointer">
                           <i class="fas fa-chevron-left" aria-hidden="true"></i>
                         </button>
@@ -277,7 +280,9 @@
 
                   <div class="mt-6">
                     <!-- TODO: Replace always-pass Cloudflare Turnstile test key with production Site Key -->
-                    <div class="cf-turnstile mb-3 flex justify-center" data-sitekey="1x00000000000000000000AA" data-theme="light"></div>
+                    <div class="relative z-0 overflow-hidden mb-3 flex justify-center">
+                      <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA" data-theme="light"></div>
+                    </div>
                     <button type="submit" id="submit-booking-btn" class="w-full btn-prime py-3.5 px-6 rounded-xl text-sm flex items-center justify-center gap-2 shadow-card">
                       <span>Continue to Payment</span>
                       <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
@@ -394,7 +399,7 @@
   </main>
   
   <footer class="bg-midnight-navy text-white py-12 mt-auto">
-    <div class="container mx-auto px-4">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
           <a href="/" class="inline-block mb-4" aria-label="Manila Prime Staycation">

@@ -1,11 +1,4 @@
 # Cloudflare Pages Redirects
-/admin        /admin/index.html   200
-/admin/       /admin/index.html   200
-/my-booking   /my-booking.html    200
-/my-booking/  /my-booking.html    200
-/units        /units/index.html   200
-/units/       /units/index.html   200
-/book         /book/index.html    200
-/book/        /book/index.html    200
-/guide        /guide/index.html   200
-/guide/       /guide/index.html   200
+# Note: Do NOT add /page -> /page.html 200 rewrites on Cloudflare Pages.
+# Cloudflare Pages automatically serves pretty URLs (e.g. /my-booking -> my-booking.html,
+# /units -> units/index.html) and adding manual 200 rewrites causes ERR_TOO_MANY_REDIRECTS.
