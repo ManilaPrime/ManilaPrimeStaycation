@@ -24,6 +24,30 @@ export function getWebsiteNightlyRate(unit) {
   return 0;
 }
 
+export function resolveWebsiteNightlyRateForDate(unit, dateStr) {
+  const defaultRate = getWebsiteNightlyRate(unit);
+  const overrides = Array.isArray(unit?.priceOverrides) ? unit.priceOverrides : [];
+  if (!overrides.length || !dateStr) {
+    return { rate: defaultRate, overrideLabel: null };
+  }
+  const cleanDate = String(dateStr).split("T")[0];
+  const dt = new Date(`${cleanDate}T00:00:00Z`);
+  const dow = Number.isNaN(dt.getTime()) ? -1 : dt.getUTCDay();
+
+  for (let i = overrides.length - 1; i >= 0; i--) {
+    const ov = overrides[i];
+    if (!ov || !Number.isFinite(Number(ov.nightlyPrice)) || Number(ov.nightlyPrice) <= 0) continue;
+    const start = String(ov.startDate || "").split("T")[0];
+    const end = String(ov.endDate || "").split("T")[0];
+    if (!start || !end || cleanDate < start || cleanDate > end) continue;
+    if (Array.isArray(ov.daysOfWeek) && ov.daysOfWeek.length > 0 && dow >= 0) {
+      if (!ov.daysOfWeek.includes(dow)) continue;
+    }
+    return { rate: Number(ov.nightlyPrice), overrideLabel: ov.label || "Event Rate" };
+  }
+  return { rate: defaultRate, overrideLabel: null };
+}
+
 export function calculateWebsiteBookingPricing({
   unit,
   checkinDate,
@@ -32,14 +56,27 @@ export function calculateWebsiteBookingPricing({
   children = 0,
 }) {
   let nights = 1;
+  let roomTotal = 0;
+  const appliedOverrides = [];
   if (checkinDate && checkoutDate) {
-    const checkin = new Date(checkinDate);
-    const checkout = new Date(checkoutDate);
+    const checkinStr = String(checkinDate).split("T")[0];
+    const checkoutStr = String(checkoutDate).split("T")[0];
+    const checkin = new Date(`${checkinStr}T00:00:00Z`);
+    const checkout = new Date(`${checkoutStr}T00:00:00Z`);
     if (!Number.isNaN(checkin.getTime()) && !Number.isNaN(checkout.getTime())) {
       nights = Math.max(
         1,
         Math.round((checkout.getTime() - checkin.getTime()) / (1000 * 60 * 60 * 24)),
       );
+      for (let n = 0; n < nights; n++) {
+        const cur = new Date(checkin.getTime() + n * 86400000);
+        const ymd = cur.toISOString().split("T")[0];
+        const resolved = resolveWebsiteNightlyRateForDate(unit, ymd);
+        roomTotal += resolved.rate;
+        if (resolved.overrideLabel && !appliedOverrides.includes(resolved.overrideLabel)) {
+          appliedOverrides.push(resolved.overrideLabel);
+        }
+      }
     }
   }
 
@@ -52,7 +89,9 @@ export function calculateWebsiteBookingPricing({
   const extraPax = Math.max(0, safeAdults + safeChildren - baseOccupancy);
 
   const unitBasePrice = getUnitBasePrice(unit);
-  const websiteNightlyRate = getWebsiteNightlyRate(unit);
+  const fallbackNightly = getWebsiteNightlyRate(unit);
+  if (roomTotal <= 0) roomTotal = fallbackNightly * nights;
+  const websiteNightlyRate = nights > 0 ? Math.round((roomTotal / nights) * 100) / 100 : fallbackNightly;
   const extraGuestFee = Math.max(
     0,
     Number(unit?.additionalPricePerPax ?? unit?.extraGuestFee ?? 350) || 0,
@@ -62,13 +101,13 @@ export function calculateWebsiteBookingPricing({
   const baseRoomRevenue = unitBasePrice * nights;
   const baseRevenue = baseRoomRevenue + extraGuestTotal;
 
-  const totalMarkup = Math.max(0, (websiteNightlyRate - unitBasePrice) * nights);
+  const totalMarkup = Math.max(0, roomTotal - baseRoomRevenue);
   const ownerSurplus = Math.min(
     totalMarkup,
     OWNER_WEBSITE_MARKUP_PER_NIGHT * nights,
   );
   const websiteDevShare = Math.max(0, totalMarkup - ownerSurplus);
-  const totalAmount = websiteNightlyRate * nights + extraGuestTotal;
+  const totalAmount = roomTotal + extraGuestTotal;
 
   return {
     nights,
@@ -82,6 +121,7 @@ export function calculateWebsiteBookingPricing({
     ownerSurplus,
     websiteDevShare,
     totalAmount,
+    appliedOverrides,
   };
 }
 

@@ -6,6 +6,10 @@
   "scripts": {
     "serve": "npx serve -l 3000 .",
     "dev": "npx serve -l 3000 .",
+    "build:pages": "node scripts/build-pages.mjs",
+    "build:css": "npx tailwindcss -c tailwind.config.cjs -i src/input.css -o css/styles.css --minify",
+    "build": "npm run build:pages && npm run build:css",
+    "optimize:images": "node scripts/optimize-images.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -14,5 +18,9 @@
   "type": "module",
   "dependencies": {
     "node-ical": "^0.25.1"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6",
+    "tailwindcss": "^3.4.17"
   }
 }

@@ -12,9 +12,33 @@
 
 /admin/*
   Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/my-booking*
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, follow
+
+/HANDOVER.md
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/package.json
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/wrangler.jsonc
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/scripts/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 /images/*
   Cache-Control: public, max-age=31536000, immutable
 
 /js/*
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/css/*
+  Cache-Control: public, max-age=3600, must-revalidate

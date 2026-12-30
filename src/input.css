@@ -1,0 +1,288 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color: #142E4B;
+    background-color: #F5F8FC;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: #142E4B;
+    background-color: #F5F8FC;
+  }
+
+  /* WCAG 2.2 visible keyboard focus indicators */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid #286DB2;
+    outline-offset: 2px;
+  }
+}
+
+.responsive {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Coastal hero gradient surface matching studio-main */
+.bg-hero-mist {
+  background: linear-gradient(135deg, #FFFFFF 0%, #EAF3FC 65%, #DCEBF9 100%);
+}
+
+.prime-gradient {
+  background: linear-gradient(135deg, #142E4B 0%, #174A80 65%, #286DB2 100%);
+}
+
+.card-surface {
+  background-color: #FFFFFF;
+  border: 1px solid #D9E4EF;
+  box-shadow: 0 1px 3px rgba(20, 46, 75, 0.05), 0 4px 12px rgba(20, 46, 75, 0.03);
+}
+
+.feature-card,
+.amenity-icon,
+.testimonial-card {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.feature-card:hover,
+.amenity-icon:hover,
+.testimonial-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(20, 46, 75, 0.09);
+  border-color: #9FB6CE;
+}
+
+.prime-border {
+  position: relative;
+}
+
+.prime-border::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 64px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: #286DB2;
+}
+
+.btn-prime {
+  background-color: #286DB2;
+  color: #FFFFFF;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-prime:hover {
+  background-color: #174A80;
+  box-shadow: 0 4px 14px rgba(23, 74, 128, 0.25);
+}
+
+.btn-prime:active {
+  transform: scale(0.99);
+}
+
+.social-banner {
+  background: linear-gradient(135deg, #142E4B 0%, #174A80 60%, #286DB2 100%);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.social-banner:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(20, 46, 75, 0.2);
+}
+
+.scroll-to-top {
+  position: fixed;
+  bottom: 92px;
+  right: 18px;
+  z-index: 40;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Keep scroll-to-top cleanly above both mobile Book Now bar and floating chat button */
+@media (max-width: 767px) {
+  body.has-mobile-bar .scroll-to-top {
+    bottom: 148px;
+  }
+}
+
+@media (min-width: 640px) {
+  .scroll-to-top {
+    right: 28px;
+  }
+}
+
+.scroll-to-top.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Mobile sticky quick-book bar spacer */
+@media (max-width: 767px) {
+  body.has-mobile-bar {
+    padding-bottom: 68px;
+  }
+}
+
+/* Horizontal pill strip scrollbar helper */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* House rules & FAQ tabs */
+.rule-card {
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  border-left: 4px solid #286DB2;
+}
+
+.rule-card:hover {
+  box-shadow: 0 8px 18px rgba(20, 46, 75, 0.08);
+}
+
+.rules-tab {
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.rules-tab.active {
+  background-color: #286DB2;
+  color: #FFFFFF;
+  border-color: #286DB2;
+}
+
+.rules-content {
+  display: none;
+}
+
+.rules-content.active {
+  display: block;
+  animation: mpFadeIn 0.25s ease;
+}
+
+/* FAQ accordion icon rotation */
+details[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+
+/* Carousel dot active state */
+.carousel-dot {
+  transition: width 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.carousel-dot.active {
+  width: 20px;
+  background-color: #FFFFFF;
+  opacity: 1;
+}
+
+@keyframes mpFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mpScaleIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.animate-scaleIn {
+  animation: mpScaleIn 0.2s ease-out;
+}
+
+.booked {
+  background-color: #FEE2E2;
+  color: #991B1B;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+/* Transient toast notifications */
+.mp-toast-container {
+  position: fixed;
+  top: 84px;
+  right: 16px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.mp-toast {
+  pointer-events: auto;
+  background-color: #142E4B;
+  color: #FFFFFF;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 25px rgba(20, 46, 75, 0.22);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: mpFadeIn 0.2s ease-out;
+}
+
+.mp-toast-success {
+  background-color: #065F46;
+}
+
+.mp-toast-error {
+  background-color: #991B1B;
+}
+
+/* Smooth cross-page transitions (progressive enhancement) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root) {
+    animation: 150ms ease-out both mpVtOut;
+  }
+  ::view-transition-new(root) {
+    animation: 180ms ease-in both mpVtIn;
+  }
+}
+
+@keyframes mpVtOut {
+  from { opacity: 1; }
+  to { opacity: 0.92; }
+}
+
+@keyframes mpVtIn {
+  from { opacity: 0.92; }
+  to { opacity: 1; }
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

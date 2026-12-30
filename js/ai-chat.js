@@ -61,19 +61,24 @@ if (document.readyState === "loading") {
 }
 
 function renderChatWidget() {
+  const hasMobileBar = document.body.classList.contains("has-mobile-bar");
+  const tooltipSeen = sessionStorage.getItem("mp_chat_tooltip_seen") === "1";
+
   const launcher = document.createElement("div");
   launcher.id = "mp-chat-launcher";
-  launcher.className = "fixed bottom-6 right-6 z-50 flex items-center gap-3";
+  launcher.className = hasMobileBar
+    ? "fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 flex items-center gap-3"
+    : "fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50 flex items-center gap-3";
   launcher.innerHTML = `
-    <div id="mp-chat-tooltip" class="hidden sm:flex items-center bg-white text-charcoal text-xs font-semibold px-3 py-2 rounded-xl shadow-lg border border-gray-100 animate-bounce">
-      <span>💬 Have questions? Chat with our team!</span>
+    <div id="mp-chat-tooltip" class="${tooltipSeen ? "hidden" : "hidden sm:flex"} items-center bg-white text-midnight-navy text-xs font-semibold px-3 py-2 rounded-xl shadow-lg border border-brand-border">
+      <span>Have questions? Chat with our team</span>
     </div>
     <button 
       id="mp-chat-toggle-btn" 
-      class="bg-yellow hover:bg-yellow-dark text-charcoal w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-105 relative group border-2 border-white"
-      title="Chat with us"
+      class="bg-prime-blue hover:bg-harbor-blue text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-105 relative group border-2 border-white cursor-pointer"
+      title="Chat with us" aria-label="Open chat assistant"
     >
-      <i class="fas fa-comment-dots text-2xl group-hover:scale-110 transition-transform"></i>
+      <i class="fas fa-comment-dots text-2xl group-hover:scale-110 transition-transform" aria-hidden="true"></i>
       <span class="absolute top-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full"></span>
     </button>
   `;
@@ -81,16 +86,18 @@ function renderChatWidget() {
 
   const chatWindow = document.createElement("div");
   chatWindow.id = "mp-chat-window";
-  chatWindow.className = "fixed bottom-24 right-4 sm:right-6 w-[92vw] sm:w-[380px] h-[520px] max-h-[80vh] bg-white rounded-3xl shadow-2xl border border-gray-100 z-50 flex flex-col overflow-hidden transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none";
+  chatWindow.className = hasMobileBar
+    ? "fixed bottom-36 md:bottom-24 right-4 sm:right-6 w-[92vw] sm:w-[380px] h-[520px] max-h-[75vh] bg-white rounded-3xl shadow-2xl border border-brand-border z-50 flex flex-col overflow-hidden transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none"
+    : "fixed bottom-20 md:bottom-24 right-4 sm:right-6 w-[92vw] sm:w-[380px] h-[520px] max-h-[78vh] bg-white rounded-3xl shadow-2xl border border-brand-border z-50 flex flex-col overflow-hidden transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none";
   chatWindow.innerHTML = `
     <!-- Header -->
-    <div class="bg-charcoal text-white p-4 flex items-center justify-between border-b border-gray-800">
+    <div class="bg-midnight-navy text-white p-4 flex items-center justify-between border-b border-white/10">
       <div class="flex items-center gap-3">
         <div class="relative">
-          <div class="w-10 h-10 rounded-full bg-yellow text-charcoal flex items-center justify-center font-bold">
+          <div class="w-10 h-10 rounded-full bg-prime-blue text-white flex items-center justify-center font-bold">
             <i class="fas fa-comments text-lg" id="chat-header-icon"></i>
           </div>
-          <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-charcoal rounded-full" id="chat-header-dot"></span>
+          <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-midnight-navy rounded-full" id="chat-header-dot"></span>
         </div>
         <div>
           <h3 class="font-bold text-sm" id="chat-header-title">Manila Prime Chat Assistant</h3>
@@ -102,27 +109,27 @@ function renderChatWidget() {
       <div class="flex items-center gap-2">
         <button 
           id="chat-mode-toggle-btn" 
-          class="text-xs bg-white/10 hover:bg-yellow hover:text-charcoal text-white px-2.5 py-1 rounded-full transition-colors font-medium flex items-center gap-1.5" 
+          class="text-xs bg-white/10 hover:bg-prime-blue hover:text-white text-white px-2.5 py-1 rounded-full transition-colors font-medium flex items-center gap-1.5" 
           title="Chat directly with our staff"
         >
           <i class="fas fa-user-friends text-[11px]" id="chat-mode-toggle-icon"></i>
           <span id="chat-mode-toggle-label">Chat with Staff</span>
         </button>
-        <button id="chat-close-btn" class="text-gray-400 hover:text-white p-1 rounded-lg text-lg leading-none" title="Close chat">
+        <button id="chat-close-btn" class="text-gray-400 hover:text-white p-1 rounded-lg text-lg leading-none" title="Close chat" aria-label="Close chat assistant">
           &times;
         </button>
       </div>
     </div>
 
     <!-- Live Staff Banner -->
-    <div id="human-active-banner" class="hidden bg-amber-50 border-b border-amber-200 px-3.5 py-1.5 text-xs text-amber-900 flex items-center justify-between">
+    <div id="human-active-banner" class="hidden bg-morning-blue border-b border-amber-200 px-3.5 py-1.5 text-xs text-harbor-blue flex items-center justify-between">
       <div class="flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-yellow-500" id="staff-banner-dot"></span>
+        <span class="w-2 h-2 rounded-full bg-prime-blue" id="staff-banner-dot"></span>
         <span id="staff-banner-text" class="font-medium">Direct chat with Manila Prime Staff</span>
       </div>
       <button 
         id="banner-switch-assistant-btn" 
-        class="text-[10px] bg-white border border-amber-300 hover:bg-yellow hover:text-charcoal text-amber-900 font-semibold px-2 py-0.5 rounded-full shadow-2xs transition-colors flex items-center gap-1"
+        class="text-[10px] bg-white border border-brand-input-border hover:bg-prime-blue hover:text-white text-harbor-blue font-semibold px-2 py-0.5 rounded-full shadow-2xs transition-colors flex items-center gap-1"
         title="Switch back to Chat Assistant"
       >
         <i class="fas fa-robot text-[9px]"></i> Back to Assistant
@@ -132,7 +139,7 @@ function renderChatWidget() {
     <!-- Messages Container -->
     <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-gray-50/60 text-sm">
       <div class="flex gap-2.5 items-start">
-        <div class="w-7 h-7 rounded-full bg-yellow text-charcoal flex items-center justify-center text-xs shrink-0 font-bold shadow-xs">
+        <div class="w-7 h-7 rounded-full bg-prime-blue text-white flex items-center justify-center text-xs shrink-0 font-bold shadow-sm">
           MP
         </div>
         <div class="bg-white p-3.5 rounded-2xl rounded-tl-none shadow-xs border border-gray-100 text-gray-800 max-w-[85%] leading-relaxed text-xs">
@@ -154,12 +161,12 @@ function renderChatWidget() {
         id="chat-user-input" 
         placeholder="Type a message or question..." 
         autocomplete="off" 
-        class="flex-1 bg-gray-50 border border-gray-200 focus:border-yellow focus:bg-white rounded-full px-4 py-2 text-sm text-charcoal outline-none transition-all"
+        class="flex-1 bg-gray-50 border border-gray-200 focus:border-prime-blue focus:bg-white rounded-full px-4 py-2 text-sm text-midnight-navy outline-none transition-all"
       />
       <button 
         type="submit" 
         id="chat-send-btn" 
-        class="w-9 h-9 bg-yellow hover:bg-yellow-dark text-charcoal rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 shadow-sm"
+        class="w-9 h-9 bg-prime-blue hover:bg-harbor-blue text-white rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 shadow-sm"
         title="Send message"
       >
         <i class="fas fa-paper-plane text-xs"></i>
@@ -224,13 +231,13 @@ export function switchToStaffMode(showNotice = true) {
     } else if (staffNotifiedForSession) {
       headerStatus.innerHTML = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Staff Notified • Connecting`;
     } else {
-      headerStatus.innerHTML = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-yellow-400"></span> Direct Message • Ready`;
+      headerStatus.innerHTML = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-prime-blue-400"></span> Direct Message • Ready`;
     }
   }
 
   // Toggle button now allows switching back to Chat Assistant
   if (toggleBtn) {
-    toggleBtn.className = "text-xs bg-yellow text-charcoal hover:bg-yellow-dark px-2.5 py-1 rounded-full transition-colors font-semibold flex items-center gap-1.5 shadow-xs";
+    toggleBtn.className = "text-xs bg-prime-blue text-white hover:bg-prime-blue-dark px-2.5 py-1 rounded-full transition-colors font-semibold flex items-center gap-1.5 shadow-xs";
     toggleBtn.title = "Switch back to Manila Prime Chat Assistant";
   }
   if (toggleIcon) toggleIcon.className = "fas fa-robot text-[11px]";
@@ -270,7 +277,7 @@ export function switchToAssistantMode(showNotice = true) {
 
   // Toggle button allows switching back to Staff
   if (toggleBtn) {
-    toggleBtn.className = "text-xs bg-white/10 hover:bg-yellow hover:text-charcoal text-white px-2.5 py-1 rounded-full transition-colors font-medium flex items-center gap-1.5";
+    toggleBtn.className = "text-xs bg-white/10 hover:bg-prime-blue hover:text-white text-white px-2.5 py-1 rounded-full transition-colors font-medium flex items-center gap-1.5";
     toggleBtn.title = "Chat directly with our staff";
   }
   if (toggleIcon) toggleIcon.className = "fas fa-user-friends text-[11px]";
@@ -286,7 +293,7 @@ export function switchToAssistantMode(showNotice = true) {
   renderQuickChips();
 
   if (showNotice) {
-    appendMessage("system", "🤖 Switched back to Manila Prime Chat Assistant. Ask me anything about our units, rates, or pool rules!");
+    appendMessage("system", "Switched back to Manila Prime Chat Assistant. Ask me anything about our units, rates, or pool rules!");
   }
 }
 
@@ -302,10 +309,10 @@ function updateStaffBanner() {
     if (dot) dot.className = "w-2 h-2 rounded-full bg-green-500 animate-pulse";
     if (text) text.textContent = "Manila Prime Staff is in this chat";
   } else if (staffNotifiedForSession) {
-    if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+    if (dot) dot.className = "w-2 h-2 rounded-full bg-morning-blue0 animate-pulse";
     if (text) text.textContent = "Staff notified — waiting for reply";
   } else {
-    if (dot) dot.className = "w-2 h-2 rounded-full bg-yellow-500";
+    if (dot) dot.className = "w-2 h-2 rounded-full bg-prime-blue";
     if (text) text.textContent = "Direct chat with Manila Prime Staff";
   }
 }
@@ -316,32 +323,35 @@ function renderQuickChips() {
 
   if (currentMode === "assistant") {
     container.innerHTML = `
-      <button class="chip-btn text-xs bg-gray-100 hover:bg-yellow text-charcoal px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="What are your unit rates?">
+      <button class="chip-btn text-xs bg-morning-blue hover:bg-prime-blue text-harbor-blue hover:text-white font-semibold px-3 py-1.5 rounded-full whitespace-nowrap transition-colors" data-action="open-availability-checker">
+        📅 Check Dates
+      </button>
+      <button class="chip-btn text-xs bg-gray-100 hover:bg-prime-blue text-white px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="What are your unit rates?">
         💰 Unit Rates
       </button>
-      <button class="chip-btn text-xs bg-gray-100 hover:bg-yellow text-charcoal px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="How does pool access work and what are the fees?">
+      <button class="chip-btn text-xs bg-gray-100 hover:bg-prime-blue text-white px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="How does pool access work and what are the fees?">
         🏊 Pool Info
       </button>
-      <button class="chip-btn text-xs bg-gray-100 hover:bg-yellow text-charcoal px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="What are your check-in and check-out times?">
+      <button class="chip-btn text-xs bg-gray-100 hover:bg-prime-blue text-white px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="What are your check-in and check-out times?">
         ⏰ Check-in / Out
       </button>
-      <button class="chip-btn text-xs bg-yellow/20 hover:bg-yellow text-charcoal font-semibold px-3 py-1.5 rounded-full whitespace-nowrap transition-colors" data-action="switch-to-staff">
+      <button class="chip-btn text-xs bg-morning-blue hover:bg-prime-blue text-harbor-blue hover:text-white font-semibold px-3 py-1.5 rounded-full whitespace-nowrap transition-colors" data-action="switch-to-staff">
         💬 Chat with Staff
       </button>
     `;
   } else {
     container.innerHTML = `
-      <button class="chip-btn text-xs bg-gray-100 hover:bg-yellow text-charcoal px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="Hi, is early check-in possible on my booking dates?">
+      <button class="chip-btn text-xs bg-gray-100 hover:bg-prime-blue text-white px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="Hi, is early check-in possible on my booking dates?">
         🕒 Early Check-in?
       </button>
-      <button class="chip-btn text-xs bg-gray-100 hover:bg-yellow text-charcoal px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="Can you assist me with bank or GCash payment confirmation?">
+      <button class="chip-btn text-xs bg-gray-100 hover:bg-prime-blue text-white px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="Can you assist me with bank or GCash payment confirmation?">
         💳 Payment Help
       </button>
-      <button class="chip-btn text-xs bg-gray-100 hover:bg-yellow text-charcoal px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="What are the swimming pool rules and passes?">
+      <button class="chip-btn text-xs bg-gray-100 hover:bg-prime-blue text-white px-3 py-1.5 rounded-full whitespace-nowrap transition-colors font-medium" data-text="What are the swimming pool rules and passes?">
         🏊 Pool Details
       </button>
-      <button class="chip-btn text-xs bg-yellow/20 hover:bg-yellow text-charcoal font-semibold px-3 py-1.5 rounded-full whitespace-nowrap transition-colors" data-action="switch-to-assistant">
-        🤖 Back to Assistant
+      <button class="chip-btn text-xs bg-morning-blue hover:bg-prime-blue text-harbor-blue hover:text-white font-semibold px-3 py-1.5 rounded-full whitespace-nowrap transition-colors" data-action="switch-to-assistant">
+        Back to Assistant
       </button>
     `;
   }
@@ -353,6 +363,8 @@ function renderQuickChips() {
         switchToStaffMode(true);
       } else if (action === "switch-to-assistant") {
         switchToAssistantMode(true);
+      } else if (action === "open-availability-checker") {
+        renderAvailabilityCheckerCard();
       } else {
         const text = chip.getAttribute("data-text");
         if (text) handleUserMessage(text);
@@ -374,11 +386,14 @@ function toggleChatWindow(forceState) {
     win.classList.remove("pointer-events-none", "opacity-0", "translate-y-4");
     win.classList.add("opacity-100", "translate-y-0");
     if (tooltip) tooltip.classList.add("hidden");
+    try { sessionStorage.setItem("mp_chat_tooltip_seen", "1"); } catch (_) {}
+    try { sessionStorage.setItem("mp_chat_open", "1"); } catch (_) {}
     if (scrollTopBtn) scrollTopBtn.style.display = "none";
     document.getElementById("chat-user-input")?.focus();
   } else {
     win.classList.add("pointer-events-none", "opacity-0", "translate-y-4");
     win.classList.remove("opacity-100", "translate-y-0");
+    try { sessionStorage.setItem("mp_chat_open", "0"); } catch (_) {}
     if (scrollTopBtn) scrollTopBtn.style.display = "";
   }
 }
@@ -398,6 +413,13 @@ async function handleUserMessage(text) {
   // If in Staff mode, notify staff now that they chatted!
   if (currentMode === "staff") {
     await notifyStaff(text);
+    return;
+  }
+
+  // Smart availability detection: parse dates & guest count directly from message
+  const parsedAvail = parseAvailabilityFromQuery(text);
+  if (parsedAvail) {
+    await runLiveAvailabilitySearch(parsedAvail.checkinDate, parsedAvail.checkoutDate, parsedAvail.guests);
     return;
   }
 
@@ -580,18 +602,18 @@ function appendMessage(sender, text) {
   if (sender === "user") {
     msgDiv.className = "flex justify-end";
     msgDiv.innerHTML = `
-      <div class="bg-charcoal text-white p-3 rounded-2xl rounded-tr-none shadow-sm max-w-[85%] text-xs leading-relaxed">
+      <div class="bg-midnight-navy text-white p-3 rounded-2xl rounded-tr-none shadow-sm max-w-[85%] text-xs leading-relaxed">
         ${escapeHtml(text)}
       </div>
     `;
   } else if (sender === "host" || sender === "staff") {
     msgDiv.className = "flex gap-2.5 items-start";
     msgDiv.innerHTML = `
-      <div class="w-7 h-7 rounded-full bg-yellow text-charcoal flex items-center justify-center text-xs shrink-0 font-bold shadow-xs">
+      <div class="w-7 h-7 rounded-full bg-prime-blue text-white flex items-center justify-center text-xs shrink-0 font-bold shadow-xs">
         <i class="fas fa-user-friends text-xs"></i>
       </div>
-      <div class="bg-amber-50/70 p-3 rounded-2xl rounded-tl-none shadow-xs border border-yellow/30 text-charcoal max-w-[85%]">
-        <div class="text-[10px] text-yellow-darker font-bold tracking-wide uppercase mb-1 flex items-center gap-1">
+      <div class="bg-morning-blue/60 p-3 rounded-2xl rounded-tl-none shadow-xs border border-prime-blue/30 text-midnight-navy max-w-[85%]">
+        <div class="text-[10px] text-harbor-blue font-bold tracking-wide uppercase mb-1 flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Manila Prime Staff
         </div>
         <div class="text-xs text-gray-800 leading-relaxed">${escapeHtml(text)}</div>
@@ -600,7 +622,7 @@ function appendMessage(sender, text) {
   } else if (sender === "system") {
     msgDiv.className = "flex justify-center my-1";
     msgDiv.innerHTML = `
-      <div class="bg-amber-50 text-amber-900 border border-amber-200 text-xs px-3.5 py-1.5 rounded-full text-center font-medium shadow-2xs">
+      <div class="bg-morning-blue text-harbor-blue border border-amber-200 text-xs px-3.5 py-1.5 rounded-full text-center font-medium shadow-2xs">
         ${text}
       </div>
     `;
@@ -608,7 +630,7 @@ function appendMessage(sender, text) {
     // Manila Prime Chat Assistant
     msgDiv.className = "flex gap-2.5 items-start";
     msgDiv.innerHTML = `
-      <div class="w-7 h-7 rounded-full bg-yellow text-charcoal flex items-center justify-center text-xs shrink-0 font-bold shadow-xs">
+      <div class="w-7 h-7 rounded-full bg-prime-blue text-white flex items-center justify-center text-xs shrink-0 font-bold shadow-xs">
         MP
       </div>
       <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-xs border border-gray-100 text-gray-800 max-w-[85%]">
@@ -632,7 +654,7 @@ function showTypingIndicator(show) {
     indicator.id = "chat-typing-indicator";
     indicator.className = "flex gap-2.5 items-center text-gray-400 text-xs py-1";
     indicator.innerHTML = `
-      <div class="w-7 h-7 rounded-full bg-yellow text-charcoal flex items-center justify-center text-xs shrink-0 font-bold">
+      <div class="w-7 h-7 rounded-full bg-prime-blue text-white flex items-center justify-center text-xs shrink-0 font-bold">
         MP
       </div>
       <div class="bg-white px-3 py-2 rounded-2xl rounded-tl-none border border-gray-100 flex items-center gap-1">
@@ -650,6 +672,268 @@ function escapeHtml(str) {
   const div = document.createElement("div");
   div.textContent = str;
   return div.innerHTML;
+}
+
+const MONTH_MAP = {
+  jan: 0, january: 0,
+  feb: 1, february: 1,
+  mar: 2, march: 2,
+  apr: 3, april: 3,
+  may: 4,
+  jun: 5, june: 5,
+  jul: 6, july: 6,
+  aug: 7, august: 7,
+  sep: 8, sept: 8, september: 8,
+  oct: 9, october: 9,
+  nov: 10, november: 10,
+  dec: 11, december: 11,
+};
+
+function toIsoDate(year, monthIndex, day) {
+  const d = new Date(Date.UTC(year, monthIndex, day));
+  if (Number.isNaN(d.getTime()) || d.getUTCMonth() !== monthIndex || d.getUTCDate() !== day) {
+    return null;
+  }
+  return d.toISOString().split("T")[0];
+}
+
+function parseAvailabilityFromQuery(text) {
+  const input = String(text || "").trim();
+  const guestsMatch = input.match(/\b(\d{1,2})\s*(?:guests?|pax|people|persons?|adults?)\b/i);
+  const guests = guestsMatch ? Math.max(1, Math.min(8, parseInt(guestsMatch[1], 10))) : 2;
+
+  // Pattern 1: ISO dates (2026-12-24 to 2026-12-26)
+  const isoMatches = [...input.matchAll(/\b(\d{4}-\d{2}-\d{2})\b/g)].map(m => m[1]);
+  if (isoMatches.length >= 2 && isoMatches[1] > isoMatches[0]) {
+    return { checkinDate: isoMatches[0], checkoutDate: isoMatches[1], guests };
+  }
+
+  // Pattern 2: Month Day to [Month] Day (e.g. "Dec 24 to Dec 26", "Dec 24-26")
+  const now = new Date();
+  const curYear = now.getFullYear();
+  const monthDayRe = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(\d{4}))?\s*(?:to|-|–|until|through)\s*(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(\d{4}))?\b/i;
+  const md = input.match(monthDayRe);
+  if (md) {
+    const m1 = MONTH_MAP[md[1].toLowerCase()];
+    const d1 = parseInt(md[2], 10);
+    const y1 = md[3] ? parseInt(md[3], 10) : curYear;
+    const m2 = md[4] ? MONTH_MAP[md[4].toLowerCase()] : m1;
+    const d2 = parseInt(md[5], 10);
+    let y2 = md[6] ? parseInt(md[6], 10) : y1;
+
+    let ci = toIsoDate(y1, m1, d1);
+    let co = toIsoDate(y2, m2, d2);
+    if (!ci || !co) return null;
+
+    if (!md[3] && ci < now.toISOString().split("T")[0]) {
+      ci = toIsoDate(y1 + 1, m1, d1);
+      co = toIsoDate((md[6] ? y2 : y1 + 1), m2, d2);
+    }
+    if (co && ci && co <= ci && !md[6]) {
+      co = toIsoDate(y2 + 1, m2, d2);
+    }
+    if (ci && co && co > ci) {
+      return { checkinDate: ci, checkoutDate: co, guests };
+    }
+  }
+
+  return null;
+}
+
+function renderAvailabilityCheckerCard() {
+  const container = document.getElementById("chat-messages");
+  if (!container) return;
+
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const nextDay = new Date(tomorrow);
+  nextDay.setDate(nextDay.getDate() + 2);
+  const ciDef = tomorrow.toISOString().split("T")[0];
+  const coDef = nextDay.toISOString().split("T")[0];
+
+  const card = document.createElement("div");
+  card.className = "flex gap-2.5 items-start";
+  card.innerHTML = `
+    <div class="w-7 h-7 rounded-full bg-prime-blue text-white flex items-center justify-center text-xs shrink-0 font-bold shadow-xs">
+      MP
+    </div>
+    <div class="bg-white p-3.5 rounded-2xl rounded-tl-none shadow-xs border border-gray-200 text-gray-800 w-full max-w-[88%] text-xs space-y-2.5">
+      <div class="font-bold text-midnight-navy">Check Live Unit Availability</div>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="block">
+          <span class="text-[10px] font-semibold text-gray-500 uppercase">Check-in</span>
+          <input type="date" class="ai-avail-ci mt-0.5 w-full border border-gray-200 rounded-lg px-2 py-1.5 text-[11px] bg-gray-50 outline-none focus:border-prime-blue" min="${new Date().toISOString().split("T")[0]}" value="${ciDef}" />
+        </label>
+        <label class="block">
+          <span class="text-[10px] font-semibold text-gray-500 uppercase">Check-out</span>
+          <input type="date" class="ai-avail-co mt-0.5 w-full border border-gray-200 rounded-lg px-2 py-1.5 text-[11px] bg-gray-50 outline-none focus:border-prime-blue" min="${ciDef}" value="${coDef}" />
+        </label>
+      </div>
+      <div class="flex items-end gap-2">
+        <label class="block w-24">
+          <span class="text-[10px] font-semibold text-gray-500 uppercase">Guests</span>
+          <input type="number" min="1" max="6" value="2" class="ai-avail-guests mt-0.5 w-full border border-gray-200 rounded-lg px-2 py-1.5 text-[11px] bg-gray-50 outline-none focus:border-prime-blue" />
+        </label>
+        <button type="button" class="ai-avail-go flex-1 bg-prime-blue hover:bg-harbor-blue text-white font-bold py-1.5 px-3 rounded-lg text-[11px] transition-colors cursor-pointer">
+          Find Open Units
+        </button>
+      </div>
+    </div>
+  `;
+  container.appendChild(card);
+  container.scrollTop = container.scrollHeight;
+
+  const ciInput = card.querySelector(".ai-avail-ci");
+  const coInput = card.querySelector(".ai-avail-co");
+  const guestsInput = card.querySelector(".ai-avail-guests");
+  const goBtn = card.querySelector(".ai-avail-go");
+
+  ciInput.addEventListener("change", () => {
+    if (coInput.value <= ciInput.value) {
+      const next = new Date(`${ciInput.value}T00:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + 1);
+      coInput.value = next.toISOString().split("T")[0];
+    }
+    coInput.min = ciInput.value;
+  });
+
+  goBtn.addEventListener("click", async () => {
+    const ci = ciInput.value;
+    const co = coInput.value;
+    const guests = Math.max(1, parseInt(guestsInput.value || "2", 10) || 2);
+    if (!ci || !co || co <= ci) {
+      appendMessage("system", "Please select a check-out date after check-in.");
+      return;
+    }
+    goBtn.disabled = true;
+    goBtn.textContent = "Checking...";
+    await runLiveAvailabilitySearch(ci, co, guests);
+    goBtn.disabled = false;
+    goBtn.textContent = "Find Open Units";
+  });
+}
+
+async function runLiveAvailabilitySearch(checkinDate, checkoutDate, guests = 2) {
+  showTypingIndicator(true);
+  try {
+    const res = await fetch(`${API_BASE_URL}/ai/check-availability`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ checkinDate, checkoutDate, guests }),
+    });
+    const data = await res.json();
+    showTypingIndicator(false);
+
+    if (!res.ok) {
+      appendMessage("assistant", data?.error || "Sorry, I couldn't check availability for those dates. Please try the booking calendar above!");
+      return;
+    }
+
+    renderAvailabilityResultsCard(data);
+    await recordChatMessage(
+      "assistant",
+      `Checked availability for ${data.checkinDate} to ${data.checkoutDate} (${data.totalGuests} guests): ${data.availableCount} unit(s) open.`
+    );
+  } catch (err) {
+    console.warn("Availability check failed:", err);
+    showTypingIndicator(false);
+    appendMessage("assistant", "I couldn't reach our live calendar right now. Please check dates directly in the booking section above or tap 'Chat with Staff'.");
+  }
+}
+
+function renderAvailabilityResultsCard(data) {
+  const container = document.getElementById("chat-messages");
+  if (!container) return;
+
+  const units = Array.isArray(data.availableUnits) ? data.availableUnits : [];
+  const wrap = document.createElement("div");
+  wrap.className = "flex gap-2.5 items-start";
+
+  if (units.length === 0) {
+    wrap.innerHTML = `
+      <div class="w-7 h-7 rounded-full bg-prime-blue text-white flex items-center justify-center text-xs shrink-0 font-bold shadow-xs">MP</div>
+      <div class="bg-white p-3.5 rounded-2xl rounded-tl-none shadow-xs border border-gray-100 text-gray-800 max-w-[88%] text-xs leading-relaxed">
+        Sorry! All units appear booked for <strong>${escapeHtml(data.checkinDate)} → ${escapeHtml(data.checkoutDate)}</strong> (${Number(data.totalGuests)} guests). Try nearby dates or tap <strong>Chat with Staff</strong> so we can check cancellations for you.
+      </div>
+    `;
+    container.appendChild(wrap);
+    container.scrollTop = container.scrollHeight;
+    return;
+  }
+
+  const shown = units.slice(0, 5);
+  const cardsHtml = shown.map((u) => {
+    const extraNote = u.extraPax > 0
+      ? `<div class="text-[10px] text-amber-700">+₱${Number(u.extraGuestTotal).toLocaleString()} extra guest (${u.extraPax} pax × ₱${Number(u.extraGuestFee).toLocaleString()}/night)</div>`
+      : `<div class="text-[10px] text-gray-500">₱${Number(u.websiteNightlyRate).toLocaleString()}/night × ${u.nights} night${u.nights > 1 ? "s" : ""}</div>`;
+    return `
+      <div class="border border-gray-200 rounded-xl p-2.5 bg-gray-50/70 space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-midnight-navy text-[11px] truncate">${escapeHtml(u.name)}</div>
+            <div class="text-[10px] text-gray-500 truncate">${escapeHtml(u.tower)} · Max ${u.maxOccupancy}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-extrabold text-midnight-navy text-xs">₱${Number(u.totalAmount).toLocaleString()}</div>
+            <div class="text-[9px] text-gray-400">total</div>
+          </div>
+        </div>
+        ${extraNote}
+        <button
+          type="button"
+          class="ai-book-unit-btn w-full bg-prime-blue hover:bg-harbor-blue text-white font-bold py-1.5 rounded-lg text-[11px] transition-colors cursor-pointer"
+          data-unit-id="${escapeHtml(u.unitId)}"
+          data-checkin="${escapeHtml(data.checkinDate)}"
+          data-checkout="${escapeHtml(data.checkoutDate)}"
+          data-guests="${Number(data.totalGuests)}"
+        >
+          Book ${escapeHtml(u.name)} →
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  const moreNote = units.length > shown.length
+    ? `<div class="text-[10px] text-gray-500 text-center pt-0.5">+${units.length - shown.length} more unit${units.length - shown.length > 1 ? "s" : ""} open in the booking calendar.</div>`
+    : "";
+
+  wrap.innerHTML = `
+    <div class="w-7 h-7 rounded-full bg-prime-blue text-white flex items-center justify-center text-xs shrink-0 font-bold shadow-xs">MP</div>
+    <div class="bg-white p-3.5 rounded-2xl rounded-tl-none shadow-xs border border-gray-100 text-gray-800 w-full max-w-[90%] text-xs space-y-2">
+      <div>
+        <strong>${units.length} unit${units.length > 1 ? "s" : ""} available</strong> for
+        <strong>${escapeHtml(data.checkinDate)} → ${escapeHtml(data.checkoutDate)}</strong>
+        (${data.nights} night${data.nights > 1 ? "s" : ""}, ${Number(data.totalGuests)} guest${data.totalGuests > 1 ? "s" : ""}):
+      </div>
+      <div class="space-y-2">${cardsHtml}</div>
+      ${moreNote}
+    </div>
+  `;
+
+  container.appendChild(wrap);
+  container.scrollTop = container.scrollHeight;
+
+  wrap.querySelectorAll(".ai-book-unit-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const unitId = btn.getAttribute("data-unit-id");
+      const checkinDate = btn.getAttribute("data-checkin");
+      const checkoutDate = btn.getAttribute("data-checkout");
+      const adults = Math.max(1, parseInt(btn.getAttribute("data-guests") || "2", 10) || 2);
+      toggleChatWindow(false);
+      if (!document.getElementById("booking")) {
+        const q = new URLSearchParams();
+        if (unitId) q.set("unit", unitId);
+        if (checkinDate) q.set("checkin", checkinDate);
+        if (checkoutDate) q.set("checkout", checkoutDate);
+        q.set("adults", String(adults));
+        window.location.href = `/book?${q.toString()}`;
+        return;
+      }
+      window.dispatchEvent(new CustomEvent("mp:unitSelected", {
+        detail: { unitId, checkinDate, checkoutDate, adults, children: 0, scroll: true },
+      }));
+    });
+  });
 }
 
 export async function requestStaff(initialQuery = "") {

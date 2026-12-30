@@ -277,6 +277,8 @@ function initAdmin() {
   try { setupBlockDatesEvents(); } catch(e) { console.error("[MP Admin] setupBlockDatesEvents error:", e); }
   try { setupLiveChatEvents(); } catch(e) { console.error("[MP Admin] setupLiveChatEvents error:", e); }
   try { setupPaymentSettingsEvents(); } catch(e) { console.error("[MP Admin] setupPaymentSettingsEvents error:", e); }
+  try { setupAdminAuditEvents(); } catch(e) { console.error("[MP Admin] setupAdminAuditEvents error:", e); }
+  try { setupCalendarMatrixAndPricingEvents(); } catch(e) { console.error("[MP Admin] setupCalendarMatrixAndPricingEvents error:", e); }
   refreshLucideIcons();
   console.log("[MP Admin] Admin Portal initialization complete.");
 }
@@ -545,10 +547,10 @@ function setupTabNavigation() {
       const targetId = tab.getAttribute("data-tab");
 
       tabs.forEach(t => {
-        t.classList.remove("bg-zinc-100", "dark:bg-zinc-800/90", "text-zinc-900", "dark:text-zinc-50", "border-yellow", "active");
+        t.classList.remove("bg-zinc-100", "dark:bg-zinc-800/90", "text-zinc-900", "dark:text-zinc-50", "border-prime-blue", "active");
         t.classList.add("text-zinc-600", "dark:text-zinc-400", "border-transparent");
       });
-      tab.classList.add("bg-zinc-100", "dark:bg-zinc-800/90", "text-zinc-900", "dark:text-zinc-50", "border-yellow", "active");
+      tab.classList.add("bg-zinc-100", "dark:bg-zinc-800/90", "text-zinc-900", "dark:text-zinc-50", "border-prime-blue", "active");
       tab.classList.remove("text-zinc-600", "dark:text-zinc-400", "border-transparent");
 
       contents.forEach(c => c.classList.add("hidden"));
@@ -571,9 +573,15 @@ function setupTabNavigation() {
         topActionBtn.classList.add("hidden");
         populateBlockUnitDropdown();
         renderBlockedDatesSection();
+        renderAdminAvailabilityMatrix();
+        renderPriceOverridesSection();
       } else if (targetId === "tab-chats") {
         pageTitle.textContent = "Live Guest Support & AI Chats";
         topActionBtn.classList.add("hidden");
+      } else if (targetId === "tab-audit") {
+        pageTitle.textContent = "Money Audit Log";
+        topActionBtn.classList.add("hidden");
+        loadAdminAuditLogs();
       } else if (targetId === "tab-settings") {
         pageTitle.textContent = "Payment QR & Bank Details";
         topActionBtn.classList.add("hidden");
@@ -596,7 +604,7 @@ async function loadUnits() {
 
   grid.innerHTML = `
     <div class="col-span-full py-12 text-center text-zinc-400">
-      <i data-lucide="loader-2" class="w-6 h-6 mx-auto mb-2 animate-spin text-yellow-darker dark:text-yellow"></i>
+      <i data-lucide="loader-2" class="w-6 h-6 mx-auto mb-2 animate-spin text-prime-blue dark:text-[#60A5FA]"></i>
       <p class="text-xs">Loading units from Firestore...</p>
     </div>
   `;
@@ -613,7 +621,7 @@ async function loadUnits() {
           <i data-lucide="building-2" class="w-8 h-8 mx-auto text-zinc-300 dark:text-zinc-600 mb-3"></i>
           <h3 class="font-semibold text-sm text-zinc-800 dark:text-zinc-200">No units setup yet</h3>
           <p class="text-xs text-zinc-400 mt-1 mb-4">Click below to add your first staycation unit.</p>
-          <button class="bg-yellow hover:bg-yellow-dark text-charcoal text-xs font-semibold px-4 py-2 rounded-lg" onclick="document.getElementById('top-action-btn').click()">
+          <button class="bg-prime-blue hover:bg-harbor-blue text-white text-xs font-semibold px-4 py-2 rounded-lg" onclick="document.getElementById('top-action-btn').click()">
             + Add First Unit
           </button>
         </div>
@@ -640,7 +648,7 @@ async function loadUnits() {
                 ${escapeHtml(unit.status || 'available')}
               </span>
             </div>
-            <div class="absolute bottom-2.5 right-2.5 bg-zinc-900/90 text-yellow font-semibold text-xs tabular-nums px-2.5 py-1 rounded-md border border-zinc-700/70">
+            <div class="absolute bottom-2.5 right-2.5 bg-midnight-navy/90 text-white font-semibold text-xs tabular-nums px-2.5 py-1 rounded-md border border-zinc-700/70">
               Website: ₱${websitePrice.toLocaleString()} / night
             </div>
           </div>
@@ -674,7 +682,7 @@ async function loadUnits() {
                   <button
                     type="button"
                     data-id="${unit.id}"
-                    class="save-website-price-btn mt-4 h-8 px-3 rounded-md bg-yellow hover:bg-yellow-dark text-charcoal text-xs font-semibold transition-colors cursor-pointer"
+                    class="save-website-price-btn mt-4 h-8 px-3 rounded-md bg-prime-blue hover:bg-harbor-blue text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Save
                   </button>
@@ -979,13 +987,13 @@ function renderModalGallery() {
   container.innerHTML = modalUnitImages.map((src, idx) => {
     const isCover = src === modalCoverImage;
     return `
-      <div class="relative aspect-square rounded-lg overflow-hidden group bg-zinc-100 dark:bg-zinc-900 border-2 ${isCover ? 'border-yellow' : 'border-transparent'}">
+      <div class="relative aspect-square rounded-lg overflow-hidden group bg-zinc-100 dark:bg-zinc-900 border-2 ${isCover ? 'border-prime-blue' : 'border-transparent'}">
         <img src="${src}" class="w-full h-full object-cover" />
-        ${isCover ? '<span class="absolute top-1 left-1 bg-yellow text-charcoal text-[9px] font-semibold px-1.5 py-0.5 rounded">Cover</span>' : ''}
+        ${isCover ? '<span class="absolute top-1 left-1 bg-prime-blue text-white text-[9px] font-semibold px-1.5 py-0.5 rounded">Cover</span>' : ''}
 
         <div class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
           ${!isCover ? `
-            <button type="button" class="set-cover-btn p-1.5 bg-yellow text-charcoal rounded-md text-xs cursor-pointer" title="Make Cover Photo" data-index="${idx}">
+            <button type="button" class="set-cover-btn p-1.5 bg-prime-blue text-white rounded-md text-xs cursor-pointer" title="Make Cover Photo" data-index="${idx}">
               <i data-lucide="star" class="w-3.5 h-3.5"></i>
             </button>
           ` : ''}
@@ -1208,37 +1216,67 @@ function listenToBookings() {
 
     scheduleBookingsRender();
     renderBlockedDatesSection();
+    renderAdminAvailabilityMatrix();
   }, (err) => {
     console.warn("Bookings listener error:", err);
   });
 }
 
 async function quickApproveBookingById(bId, fallbackBooking = null) {
+  const token = await auth.currentUser?.getIdToken();
   const paymentsQuery = query(collection(db, "booking-payments"), where("bookingId", "==", bId));
   const pSnap = await getDocs(paymentsQuery);
-  let verifiedSum = 0;
+
+  let latestSummary = null;
+  let verifiedCount = 0;
+
   for (const pDoc of pSnap.docs) {
-    await updateDoc(pDoc.ref, {
-      status: "Paid",
-      paymentStatus: "Paid",
-      verifiedAt: serverTimestamp()
+    const pData = pDoc.data() || {};
+    const statusLower = String(pData.status || "").trim().toLowerCase();
+    if (statusLower === "rejected" || statusLower === "paid" || statusLower === "verified") {
+      continue;
+    }
+
+    const res = await fetch(`${API_BASE_URL}/booking-payment/${pDoc.id}/verify`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ action: "verify" }),
     });
-    verifiedSum += Number(pDoc.data().amount) || 0;
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(json.error || `Failed to verify payment ${pDoc.id}`);
+    }
+    latestSummary = json.summary || latestSummary;
+    verifiedCount += 1;
   }
+
+  const bookingRef = doc(db, "bookings", bId);
+  if (verifiedCount > 0) {
+    const nextPaymentStatus = latestSummary?.paymentStatus || "Paid";
+    await updateDoc(bookingRef, {
+      status: "confirmed",
+      updatedAt: serverTimestamp(),
+    });
+    showToast(`Booking approved & deposit waterfall applied (${nextPaymentStatus}).`, "success");
+    return nextPaymentStatus;
+  }
+
   const bDoc = currentBookingsById.get(bId) || fallbackBooking;
-  const totalAmt = Number(bDoc?.totalAmount || 0);
-  if (pSnap.empty && totalAmt > 0) verifiedSum = totalAmt;
-  const nextStatus = (totalAmt > 0 && verifiedSum >= totalAmt) ? "Paid" : (verifiedSum > 0 ? "Partial" : "Paid");
-  await updateDoc(doc(db, "bookings", bId), {
+  const currentPaymentStatus = String(bDoc?.paymentStatus || "Unpaid");
+  await updateDoc(bookingRef, {
     status: "confirmed",
-    paymentStatus: nextStatus,
-    paidTotal: verifiedSum,
-    balance: Math.max(0, totalAmt - verifiedSum),
-    "bookingPayment.status": nextStatus,
-    updatedAt: serverTimestamp()
+    updatedAt: serverTimestamp(),
   });
-  showToast(`Booking Approved! (Status: ${nextStatus})`, "success");
-  return nextStatus;
+  showToast(
+    pSnap.empty
+      ? `Booking confirmed (no linked payment records to verify — payment remains ${currentPaymentStatus}).`
+      : `Booking confirmed (${currentPaymentStatus}).`,
+    pSnap.empty ? "info" : "success"
+  );
+  return currentPaymentStatus;
 }
 
 async function cancelBookingById(bId) {
@@ -1604,7 +1642,7 @@ function renderBookingsTable(filter = activeBookingFilter) {
         </td>
         <td class="py-3 px-4 text-xs">
           ${hasProofImg ? `
-            <button type="button" class="inspect-proof-btn group relative inline-flex flex-col items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-1 hover:border-yellow cursor-pointer" data-id="${b.id}" title="View Payment Proof Image">
+            <button type="button" class="inspect-proof-btn group relative inline-flex flex-col items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-1 hover:border-prime-blue cursor-pointer" data-id="${b.id}" title="View Payment Proof Image">
               <img loading="lazy" decoding="async" src="${escapeHtml(paySummary.receiptUrl)}" alt="Payment Proof" class="w-12 h-12 object-cover rounded" />
               <span class="text-[10px] font-medium text-blue-600 dark:text-blue-400 group-hover:underline">View</span>
             </button>
@@ -1612,7 +1650,7 @@ function renderBookingsTable(filter = activeBookingFilter) {
         </td>
         <td class="py-3 px-4 text-right text-xs whitespace-nowrap">
           ${isPending ? `
-            <button type="button" class="quick-approve-btn bg-yellow hover:bg-yellow-dark text-charcoal font-semibold px-2.5 py-1 rounded-md mr-1 text-[11px] transition-colors cursor-pointer" data-id="${b.id}">
+            <button type="button" class="quick-approve-btn bg-prime-blue hover:bg-harbor-blue text-white font-semibold px-2.5 py-1 rounded-md mr-1 text-[11px] transition-colors cursor-pointer" data-id="${b.id}">
               Approve
             </button>
           ` : ''}
@@ -1693,7 +1731,7 @@ function renderActiveProofSlide() {
     metaDisplay.textContent = `Unit: ${booking.unitName || booking.unitId || "—"} • Sent: ${sentParts.dateLabel}${sentParts.timeLabel ? ` ${sentParts.timeLabel}` : ""}`;
   }
   if (imgDisplay) {
-    imgDisplay.src = receiptUrl || "/mp.png";
+    imgDisplay.src = receiptUrl || "/brand/app-icon-512px.png";
   }
   if (openLink) {
     if (receiptUrl) {
@@ -1848,7 +1886,7 @@ function renderChatList() {
     const isActive = c.id === activeChatId;
 
     return `
-      <div class="p-3.5 cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors ${isActive ? 'bg-zinc-100 dark:bg-zinc-800 border-l-2 border-yellow' : 'border-l-2 border-transparent'} chat-item-btn" data-id="${c.id}">
+      <div class="p-3.5 cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800/70 transition-colors ${isActive ? 'bg-zinc-100 dark:bg-zinc-800 border-l-2 border-prime-blue' : 'border-l-2 border-transparent'} chat-item-btn" data-id="${c.id}">
         <div class="flex items-center justify-between mb-1">
           <span class="font-semibold text-xs text-zinc-900 dark:text-zinc-100 truncate">Guest (${c.id.substring(c.id.length - 5)})</span>
           ${isNeedsHuman ? `
@@ -1884,7 +1922,7 @@ function openActiveChat(chatId) {
   header.innerHTML = `
     <div>
       <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-50">Conversation: ${escapeHtml(chat.id)}</h3>
-      <span class="text-[11px] text-zinc-500 dark:text-zinc-400">Status: <strong class="uppercase text-amber-600 dark:text-yellow">${escapeHtml(chat.status)}</strong></span>
+      <span class="text-[11px] text-zinc-500 dark:text-zinc-400">Status: <strong class="uppercase text-amber-600 dark:text-amber-400">${escapeHtml(chat.status)}</strong></span>
     </div>
     <div class="flex items-center gap-2">
       <button class="resolve-chat-btn text-xs border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:text-emerald-700 dark:hover:text-emerald-300 text-zinc-700 dark:text-zinc-200 px-3 py-1 rounded-md inline-flex items-center gap-1.5 transition-colors cursor-pointer" data-id="${chat.id}">
@@ -1908,7 +1946,7 @@ function openActiveChat(chatId) {
       return `
         <div class="flex ${isStaff ? 'justify-end' : 'justify-start'}">
           <div class="max-w-[75%] p-3 rounded-xl text-xs ${
-            isStaff ? 'bg-yellow text-charcoal font-medium' :
+            isStaff ? 'bg-prime-blue text-white font-medium' :
             isUser ? 'bg-zinc-900 dark:bg-zinc-800 text-white border border-zinc-800 dark:border-zinc-700' :
             'bg-white dark:bg-[#18181B] border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200'
           }">
@@ -2251,8 +2289,6 @@ function setupAdminBookingModalEvents() {
   const closeBtn = document.getElementById("close-admin-bm-btn");
   const toggleCheck = document.getElementById("admin-bm-toggle-add-pay");
   const addForm = document.getElementById("admin-bm-add-payment-form");
-  const mopGcash = document.getElementById("admin-mop-gcash");
-  const mopUb = document.getElementById("admin-mop-unionbank");
 
   if (closeBtn) closeBtn.onclick = () => closeDialogEl(modal);
   const drawerApproveBtn = document.getElementById("drawer-approve-booking-btn");
@@ -2301,6 +2337,71 @@ function setupAdminBookingModalEvents() {
       } catch (err) {
         alert("Failed to copy authorization letter.");
       }
+    };
+  }
+  const pdfAuthBtn = document.getElementById("admin-bm-pdf-auth-btn");
+  if (pdfAuthBtn) {
+    pdfAuthBtn.onclick = () => {
+      const authText = document.getElementById("admin-bm-auth-letter")?.value || "";
+      if (!authText || !activeAdminModalBooking) return;
+      const b = activeAdminModalBooking;
+      const ids = Array.isArray(b.guestIds) ? b.guestIds : [];
+      const win = window.open("", "_blank", "width=850,height=900");
+      if (!win) {
+        alert("Please allow pop-ups to print or save the Authorization Letter PDF.");
+        return;
+      }
+      const idsHtml = ids.length
+        ? `<div style="margin-top:24px;page-break-inside:avoid;">
+            <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid #d4d4d8;padding-bottom:6px;margin-bottom:12px;">Attached Valid Guest IDs (${ids.length})</h3>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;">
+              ${ids.map((item) => `
+                <div style="border:1px solid #d4d4d8;border-radius:8px;padding:8px;text-align:center;">
+                  <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.guestName || "Guest ID")}" style="max-width:100%;max-height:200px;object-fit:contain;border-radius:4px;" />
+                  <div style="font-size:11px;font-weight:600;margin-top:6px;">${escapeHtml(item.guestName || "Guest ID")}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>`
+        : "";
+      win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Authorization Letter - ${escapeHtml(b.unitName || b.id)}</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #18181b; max-width: 720px; margin: 32px auto; padding: 0 24px; line-height: 1.55; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #286DB2; padding-bottom: 14px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge { width: 38px; height: 38px; background: #286DB2; color: #18181b; font-weight: 700; display: flex; align-items: center; justify-content: center; border-radius: 8px; }
+    pre { white-space: pre-wrap; font-family: inherit; font-size: 13px; margin: 0; }
+    .print-bar { margin-bottom: 20px; text-align: right; }
+    .print-btn { background: #18181b; color: #fff; border: 0; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    @media print { .print-bar { display: none; } body { margin: 0 auto; } }
+  </style>
+</head>
+<body>
+  <div class="print-bar"><button class="print-btn" onclick="window.print()">Print / Save as PDF</button></div>
+  <div class="header">
+    <div class="brand">
+      <div class="badge">MP</div>
+      <div>
+        <div style="font-size:16px;font-weight:700;">Manila Prime Staycation</div>
+        <div style="font-size:11px;color:#52525b;">Shore Residences • Pasay City</div>
+      </div>
+    </div>
+    <div style="text-align:right;font-size:11px;color:#52525b;">
+      <div><strong>Ref:</strong> ${escapeHtml(b.bookingId || b.id)}</div>
+      <div><strong>Unit:</strong> ${escapeHtml(b.unitName || b.unitId || "—")}</div>
+      <div>${escapeHtml(b.checkinDate || "")} → ${escapeHtml(b.checkoutDate || "")}</div>
+    </div>
+  </div>
+  <pre>${escapeHtml(authText)}</pre>
+  ${idsHtml}
+</body>
+</html>`);
+      win.document.close();
+      setTimeout(() => { try { win.focus(); } catch (_) {} }, 200);
     };
   }
   if (toggleCheck && addForm) {
@@ -2375,7 +2476,7 @@ function setupAdminBookingModalEvents() {
       const submitBtn = document.getElementById("admin-pay-submit-btn");
       if (submitBtn) submitBtn.disabled = true;
       try {
-        const compressed = await compressImageToWebP(file, 1280, 0.82);
+        const compressed = await compressImageToWebP(file, 1080, 0.65);
         const dataUrl = await new Promise((resolve, reject) => {
           const r = new FileReader();
           r.onload = () => resolve(r.result);
@@ -2442,7 +2543,7 @@ async function openAdminBookingModal(booking, forceRefreshPayments = false) {
       ? `<li class="text-zinc-400 italic">No named guests listed.</li>`
       : allGuests.map((name, idx) => `
           <li class="flex items-center gap-2">
-            <span class="w-4 h-4 rounded-full bg-yellow/35 text-zinc-900 dark:text-yellow font-semibold text-[10px] flex items-center justify-center shrink-0 tabular-nums">${idx + 1}</span>
+            <span class="w-4 h-4 rounded-full bg-morning-blue text-harbor-blue dark:bg-prime-blue/25 dark:text-[#93C5FD] font-semibold text-[10px] flex items-center justify-center shrink-0 tabular-nums">${idx + 1}</span>
             <span class="font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(name)}</span>
             ${idx === 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium">Primary</span>` : ""}
           </li>
@@ -2454,6 +2555,56 @@ async function openAdminBookingModal(booking, forceRefreshPayments = false) {
     authTextarea.value = buildAuthorizationLetterText({
       booking,
       unitName: booking.unitName || booking.unitId || "",
+    });
+  }
+
+  const guestIdsEl = document.getElementById("admin-bm-guest-ids-section");
+  if (guestIdsEl) {
+    const guestIds = Array.isArray(booking.guestIds) ? booking.guestIds : [];
+    const portalLink = `${window.location.origin}/my-booking?ref=${encodeURIComponent(booking.id)}`;
+    guestIdsEl.innerHTML = `
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Uploaded Valid IDs (${guestIds.length})</h4>
+        <button type="button" id="admin-bm-copy-portal-btn" class="h-6 px-2 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[10px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 cursor-pointer">
+          Copy /my-booking Link
+        </button>
+      </div>
+      ${guestIds.length === 0
+        ? `<p class="text-[11px] text-zinc-400 italic">No valid IDs uploaded yet. Share the /my-booking link with the guest (IDs auto-delete from R2 after 30 days).</p>`
+        : `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${guestIds.map((gId, idx) => `
+              <button type="button" class="admin-guest-id-view-btn p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#09090B] text-left hover:border-prime-blue cursor-pointer" data-idx="${idx}">
+                <img src="${escapeHtml(gId.url)}" alt="${escapeHtml(gId.guestName || "Guest ID")}" class="w-full h-20 object-cover rounded border border-zinc-200 dark:border-zinc-800" />
+                <div class="text-[10px] font-semibold text-zinc-800 dark:text-zinc-200 truncate mt-1">${escapeHtml(gId.guestName || "Guest ID")}</div>
+              </button>
+            `).join("")}
+          </div>`
+      }
+    `;
+    const copyPortalBtn = document.getElementById("admin-bm-copy-portal-btn");
+    if (copyPortalBtn) {
+      copyPortalBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(portalLink);
+          showToast("Guest /my-booking link copied!", "success");
+        } catch (_) {
+          prompt("Copy Guest Portal link:", portalLink);
+        }
+      };
+    }
+    guestIdsEl.querySelectorAll(".admin-guest-id-view-btn").forEach((btn) => {
+      btn.onclick = () => {
+        const idx = parseInt(btn.getAttribute("data-idx") || "0", 10);
+        const mapped = guestIds.map((item, i) => ({
+          id: `guest-id-${i}`,
+          method: `Valid ID — ${item.guestName || "Guest"}`,
+          reference: booking.id,
+          paidAt: item.uploadedAt || "",
+          receiptUrl: item.url,
+          amount: 0,
+        }));
+        openProofModal(booking, mapped[idx] || mapped[0], mapped);
+      };
     });
   }
 
@@ -2560,6 +2711,215 @@ async function openAdminBookingModal(booking, forceRefreshPayments = false) {
   const payAmtInput = document.getElementById("admin-pay-amount");
   if (payAmtInput) payAmtInput.value = remBal > 0 ? String(remBal) : "";
 
+  // Render Security Deposit & Refund Proof card (with required screenshot upload for refunds)
+  const depSectionEl = document.getElementById("admin-bm-deposit-section");
+  if (depSectionEl) {
+    let depositDocs = [];
+    try {
+      const depSnap = await getDocs(query(collection(db, "security-deposits"), where("bookingId", "==", booking.id)));
+      depositDocs = depSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    } catch (depErr) {
+      console.warn("Could not load security-deposits:", depErr);
+    }
+
+    let depReceived = 0;
+    let depRefunded = 0;
+    let hasRefundedRow = false;
+    let depReceiveReceipt = booking.securityDepositReceipt?.receiptUrl || "";
+    let depRefundReceipt = booking.securityDepositReceipt?.refundReceiptUrl || "";
+    for (const d of depositDocs) {
+      const t = String(d.type || "").toLowerCase();
+      const s = String(d.status || "").toLowerCase();
+      const amt = Number(d.amount) || 0;
+      if (t === "receive") {
+        depReceived += amt;
+        if (d.receiptUrl && !depReceiveReceipt) depReceiveReceipt = d.receiptUrl;
+        if (s === "refunded") hasRefundedRow = true;
+      }
+      if (t === "refund") {
+        depRefunded += amt;
+        hasRefundedRow = true;
+        if (d.receiptUrl && !depRefundReceipt) depRefundReceipt = d.receiptUrl;
+      }
+      if (d.refundReceiptUrl) depRefundReceipt = d.refundReceiptUrl;
+    }
+
+    const effectivePaidDep = Math.max(depReceived, Number(booking.depositPaidTotal || 0));
+    const depStatusLower = String(depositStatus || "").toLowerCase();
+    const isDepRefunded = depStatusLower === "refunded" || hasRefundedRow || (effectivePaidDep > 0 && depRefunded >= effectivePaidDep);
+    const depHeld = isDepRefunded ? 0 : Math.max(0, effectivePaidDep - depRefunded);
+    const todayStr = new Date().toISOString().split("T")[0];
+
+    if (effectivePaidDep > 0 || depRefundReceipt || isDepRefunded) {
+      depSectionEl.innerHTML = `
+        <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Security Deposit &amp; Refund Proof</h4>
+        <div class="p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111113] space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <strong class="text-sm tabular-nums text-zinc-900 dark:text-zinc-50">₱${(depHeld > 0 ? depHeld : effectivePaidDep || depositAmt).toLocaleString()}</strong>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                isDepRefunded
+                  ? "bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800"
+                  : depHeld > 0
+                  ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                  : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700"
+              }">${isDepRefunded ? "Refunded" : depHeld > 0 ? "Held · Not Refunded" : escapeHtml(depositStatus)}</span>
+            </div>
+            ${depHeld > 0 && !isDepRefunded ? `
+              <button type="button" id="admin-bm-toggle-refund-btn" class="h-7 px-3 rounded-md bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-semibold cursor-pointer">
+                Refund Deposit
+              </button>
+            ` : ""}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${depReceiveReceipt ? `
+              <div class="p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#09090B] flex items-center gap-2.5">
+                <button type="button" class="admin-dep-view-btn shrink-0 rounded border border-zinc-200 dark:border-zinc-700 overflow-hidden cursor-pointer hover:border-prime-blue" data-url="${escapeHtml(depReceiveReceipt)}" data-label="Deposit Received Proof">
+                  <img src="${escapeHtml(depReceiveReceipt)}" alt="Deposit received proof" class="w-12 h-12 object-cover" />
+                </button>
+                <div class="min-w-0 text-[11px]">
+                  <div class="font-semibold text-zinc-900 dark:text-zinc-100">Deposit Received</div>
+                  <button type="button" class="admin-dep-view-btn text-blue-600 dark:text-blue-400 hover:underline cursor-pointer" data-url="${escapeHtml(depReceiveReceipt)}" data-label="Deposit Received Proof">View proof</button>
+                </div>
+              </div>
+            ` : ""}
+            ${depRefundReceipt ? `
+              <div class="p-2 rounded-lg border border-purple-200 dark:border-purple-900 bg-white dark:bg-[#09090B] flex items-center gap-2.5">
+                <button type="button" class="admin-dep-view-btn shrink-0 rounded border border-purple-200 dark:border-purple-800 overflow-hidden cursor-pointer hover:border-prime-blue" data-url="${escapeHtml(depRefundReceipt)}" data-label="Deposit Refund Proof">
+                  <img src="${escapeHtml(depRefundReceipt)}" alt="Deposit refund proof" class="w-12 h-12 object-cover" />
+                </button>
+                <div class="min-w-0 text-[11px]">
+                  <div class="font-semibold text-purple-800 dark:text-purple-200">Refund Sent Proof</div>
+                  <button type="button" class="admin-dep-view-btn text-purple-700 dark:text-purple-300 hover:underline cursor-pointer" data-url="${escapeHtml(depRefundReceipt)}" data-label="Deposit Refund Proof">View proof</button>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+
+          ${depHeld > 0 && !isDepRefunded ? `
+            <form id="admin-bm-refund-form" class="hidden space-y-2.5 pt-2.5 border-t border-zinc-200 dark:border-zinc-800">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">Refund Amount (₱) *</label>
+                  <input type="number" id="admin-refund-amount" min="1" max="${depHeld}" value="${depHeld}" required class="w-full h-8 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-md px-2.5 text-xs tabular-nums text-zinc-900 dark:text-zinc-100 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">Refund Date *</label>
+                  <input type="date" id="admin-refund-date" value="${todayStr}" required class="w-full h-8 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-md px-2 text-xs text-zinc-900 dark:text-zinc-100 outline-none" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">Method</label>
+                  <select id="admin-refund-method" class="w-full h-8 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-md px-2 text-xs text-zinc-900 dark:text-zinc-100 outline-none">
+                    <option value="GCASH">GCash</option>
+                    <option value="BANK_TRANSFER">Bank Transfer</option>
+                    <option value="CASH">Cash</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">Reference / Notes</label>
+                  <input type="text" id="admin-refund-notes" placeholder="Optional ref or note" class="w-full h-8 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-md px-2.5 text-xs text-zinc-900 dark:text-zinc-100 outline-none" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">Refund Screenshot Proof *</label>
+                <input type="file" id="admin-refund-file" accept="image/*" required class="w-full text-[11px] text-zinc-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[11px] file:font-semibold file:bg-purple-600 file:text-white cursor-pointer" />
+              </div>
+              <div class="flex justify-end gap-2">
+                <button type="button" id="admin-refund-cancel-btn" class="h-7 px-3 rounded-md border border-zinc-200 dark:border-zinc-700 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">Cancel</button>
+                <button type="submit" id="admin-refund-submit-btn" class="h-7 px-3.5 rounded-md bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-semibold cursor-pointer">Confirm Refund</button>
+              </div>
+            </form>
+          ` : ""}
+        </div>
+      `;
+
+      depSectionEl.querySelectorAll(".admin-dep-view-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const url = btn.getAttribute("data-url") || "";
+          const label = btn.getAttribute("data-label") || "Deposit Proof";
+          if (!url) return;
+          openProofModal(
+            booking,
+            { id: `dep-${label}`, method: label, reference: booking.paymentReference || "Security Deposit", paidAt: booking.updatedAt || "", receiptUrl: url, amount: depHeld || effectivePaidDep || depositAmt },
+            [{ id: `dep-${label}`, method: label, reference: booking.paymentReference || "Security Deposit", paidAt: booking.updatedAt || "", receiptUrl: url, amount: depHeld || effectivePaidDep || depositAmt }]
+          );
+        };
+      });
+
+      const refundToggleBtn = document.getElementById("admin-bm-toggle-refund-btn");
+      const refundFormEl = document.getElementById("admin-bm-refund-form");
+      const refundCancelBtn = document.getElementById("admin-refund-cancel-btn");
+      if (refundToggleBtn && refundFormEl) {
+        refundToggleBtn.onclick = () => refundFormEl.classList.toggle("hidden");
+      }
+      if (refundCancelBtn && refundFormEl) {
+        refundCancelBtn.onclick = () => refundFormEl.classList.add("hidden");
+      }
+      if (refundFormEl) {
+        refundFormEl.onsubmit = async (e) => {
+          e.preventDefault();
+          const refAmt = Number(document.getElementById("admin-refund-amount")?.value || 0);
+          const refDate = document.getElementById("admin-refund-date")?.value || todayStr;
+          const refMethod = document.getElementById("admin-refund-method")?.value || "GCASH";
+          const refNotes = document.getElementById("admin-refund-notes")?.value.trim() || "Security deposit refunded from Website Admin.";
+          const file = document.getElementById("admin-refund-file")?.files?.[0];
+          if (refAmt <= 0 || refAmt > depHeld) return alert(`Enter a valid refund amount up to ₱${depHeld.toLocaleString()}.`);
+          if (!file) return alert("Uploading the refund screenshot image is required.");
+
+          const submitBtn = document.getElementById("admin-refund-submit-btn");
+          if (submitBtn) submitBtn.disabled = true;
+          try {
+            const compressed = await compressImageToWebP(file, 1080, 0.65);
+            const dataUrl = await new Promise((resolve, reject) => {
+              const r = new FileReader();
+              r.onload = () => resolve(r.result);
+              r.onerror = reject;
+              r.readAsDataURL(compressed);
+            });
+            const token = await auth.currentUser?.getIdToken();
+            const res = await fetch(`${API_BASE_URL}/security-deposit`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+              },
+              body: JSON.stringify({
+                bookingId: booking.id,
+                unitId: booking.unitId || "",
+                unitName: booking.unitName || "Unknown Unit",
+                guestName: `${booking.guestFirstName || ""} ${booking.guestLastName || ""}`.trim(),
+                type: "refund",
+                amount: refAmt,
+                paidAt: refDate,
+                method: refMethod,
+                notes: refNotes,
+                refundReceiptBase64: dataUrl,
+                mimeType: "image/webp",
+                source: "website_admin",
+                status: "Refunded",
+              }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.error || "Refund failed");
+            showToast("Security deposit refunded with proof attached!", "success");
+            const refreshedSnap = await getDoc(doc(db, "bookings", booking.id));
+            const updated = refreshedSnap.exists() ? { id: refreshedSnap.id, ...refreshedSnap.data() } : { ...booking, securityDepositStatus: "Refunded" };
+            await openAdminBookingModal(updated, true);
+          } catch (err) {
+            alert("Refund error: " + err.message);
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        };
+      }
+    } else {
+      depSectionEl.innerHTML = "";
+    }
+  }
+
   const effectivePayments = payments.length > 0
     ? payments
     : (paySummary.refNum !== "N/A" || paySummary.receiptUrl)
@@ -2605,13 +2965,13 @@ async function openAdminBookingModal(booking, forceRefreshPayments = false) {
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  ${pReceiptUrl ? `<button type="button" class="drawer-view-proof-btn px-2 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-yellow text-[10px] font-medium cursor-pointer" data-pidx="${pIdx}">View Image</button>` : ""}
+                  ${pReceiptUrl ? `<button type="button" class="drawer-view-proof-btn px-2 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:border-prime-blue text-[10px] font-medium cursor-pointer" data-pidx="${pIdx}">View Image</button>` : ""}
                   ${(!ver && !p.isSynthetic) ? `<button class="admin-verify-pay-btn bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-md text-[10px] font-semibold cursor-pointer" data-pid="${p.id}">Verify</button>` : ""}
                 </div>
               </div>
               ${pReceiptUrl ? `
                 <div class="bg-zinc-50 dark:bg-[#111113] p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 flex items-center gap-3">
-                  <button type="button" class="drawer-view-proof-btn group relative block shrink-0 rounded border border-zinc-200 dark:border-zinc-700 overflow-hidden cursor-pointer hover:border-yellow" data-pidx="${pIdx}" title="Click to inspect full image">
+                  <button type="button" class="drawer-view-proof-btn group relative block shrink-0 rounded border border-zinc-200 dark:border-zinc-700 overflow-hidden cursor-pointer hover:border-prime-blue" data-pidx="${pIdx}" title="Click to inspect full image">
                     <img src="${escapeHtml(pReceiptUrl)}" alt="Payment Proof" class="w-24 h-24 object-cover group-hover:opacity-90" />
                   </button>
                   <div class="text-[11px] text-zinc-500 dark:text-zinc-400 space-y-1">
@@ -2664,10 +3024,212 @@ async function openAdminBookingModal(booking, forceRefreshPayments = false) {
 // ========================================================
 // 8. CALENDAR & BLOCK DATES MANAGEMENT
 // ========================================================
+let adminMatrixYear = new Date().getFullYear();
+let adminMatrixMonth = new Date().getMonth();
+
 function populateBlockUnitDropdown() {
+  const optionsHtml = currentUnitsList.map(u => `<option value="${u.id}">${escapeHtml(u.name || u.unitNumber || u.id)}</option>`).join("");
   const select = document.getElementById("block-unit-select");
-  if (!select) return;
-  select.innerHTML = currentUnitsList.map(u => `<option value="${u.id}">${u.name || u.unitNumber || u.id}</option>`).join("");
+  if (select) select.innerHTML = optionsHtml;
+  const poSelect = document.getElementById("po-unit-select");
+  if (poSelect) poSelect.innerHTML = optionsHtml;
+  renderPriceOverridesSection();
+  renderAdminAvailabilityMatrix();
+}
+
+function renderAdminAvailabilityMatrix() {
+  const container = document.getElementById("admin-matrix-container");
+  const labelEl = document.getElementById("matrix-month-label");
+  if (!container) return;
+
+  const monthDate = new Date(adminMatrixYear, adminMatrixMonth, 1);
+  if (labelEl) {
+    labelEl.textContent = monthDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  }
+
+  const daysInMonth = new Date(adminMatrixYear, adminMatrixMonth + 1, 0).getDate();
+  if (!currentUnitsList.length) {
+    container.innerHTML = `<div class="p-6 text-center text-xs text-zinc-400">Load units to view availability matrix.</div>`;
+    return;
+  }
+
+  const activeBookings = currentBookingsList.filter((b) => String(b.status || "").toLowerCase() !== "cancelled");
+  const pad = (n) => String(n).padStart(2, "0");
+  const ym = `${adminMatrixYear}-${pad(adminMatrixMonth + 1)}`;
+
+  const headerCells = Array.from({ length: daysInMonth }, (_, i) => {
+    const d = i + 1;
+    const dt = new Date(adminMatrixYear, adminMatrixMonth, d);
+    const isWknd = dt.getDay() === 0 || dt.getDay() === 6;
+    return `<th class="min-w-[26px] py-1.5 text-center text-[10px] font-mono border-l border-zinc-200 dark:border-zinc-800 ${isWknd ? "bg-amber-50/60 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300" : "text-zinc-500 dark:text-zinc-400"}">${d}</th>`;
+  }).join("");
+
+  const bodyRows = currentUnitsList.map((u) => {
+    const uBookings = activeBookings.filter((b) => String(b.unitId || "") === String(u.id));
+    const dayCells = Array.from({ length: daysInMonth }, (_, i) => {
+      const ymd = `${ym}-${pad(i + 1)}`;
+      const match = uBookings.find((b) => {
+        const ci = String(b.checkinDate || "").split("T")[0];
+        const co = String(b.checkoutDate || "").split("T")[0];
+        return ci && co && ymd >= ci && ymd < co;
+      });
+      if (!match) {
+        return `<td class="border-l border-zinc-100 dark:border-zinc-800/70 h-8"></td>`;
+      }
+      const st = String(match.status || "").toLowerCase();
+      const src = String(match.source || match.channel || "").toLowerCase();
+      const isBlocked = st === "blocked" || match.bookingType === "blocked";
+      let bg = "bg-emerald-500/85 hover:bg-emerald-600";
+      if (isBlocked) bg = "bg-zinc-500/80 hover:bg-zinc-600";
+      else if (src.includes("airbnb")) bg = "bg-rose-500/85 hover:bg-rose-600";
+      else if (src.includes("booking")) bg = "bg-blue-500/85 hover:bg-blue-600";
+      else if (st === "pending") bg = "bg-amber-400/90 hover:bg-amber-500";
+      const tip = `${match.guestFirstName || ""} ${match.guestLastName || ""} (${match.status || ""}) ${match.checkinDate}→${match.checkoutDate}`.trim();
+      return `<td class="border-l border-zinc-100 dark:border-zinc-800/70 p-0.5 h-8"><button type="button" class="matrix-booking-bar w-full h-full rounded-sm ${bg} cursor-pointer block" data-id="${match.id}" title="${escapeHtml(tip)}"></button></td>`;
+    }).join("");
+
+    return `
+      <tr class="border-t border-zinc-200 dark:border-zinc-800">
+        <td class="sticky left-0 z-10 bg-white dark:bg-[#18181B] px-3 py-1.5 text-[11px] font-semibold text-zinc-900 dark:text-zinc-100 whitespace-nowrap border-r border-zinc-200 dark:border-zinc-800">${escapeHtml(u.name || u.id)}</td>
+        ${dayCells}
+      </tr>`;
+  }).join("");
+
+  container.innerHTML = `
+    <table class="w-full border-collapse">
+      <thead class="bg-zinc-50 dark:bg-[#111113]">
+        <tr>
+          <th class="sticky left-0 z-10 bg-zinc-50 dark:bg-[#111113] px-3 py-1.5 text-left text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 border-r border-zinc-200 dark:border-zinc-800">Unit</th>
+          ${headerCells}
+        </tr>
+      </thead>
+      <tbody>${bodyRows}</tbody>
+    </table>`;
+
+  container.querySelectorAll(".matrix-booking-bar").forEach((bar) => {
+    bar.onclick = () => {
+      const bId = bar.getAttribute("data-id");
+      const found = bId ? currentBookingsById.get(bId) : null;
+      if (found) openAdminBookingModal(found);
+    };
+  });
+}
+
+function renderPriceOverridesSection() {
+  const listEl = document.getElementById("price-overrides-list");
+  if (!listEl) return;
+
+  const all = [];
+  currentUnitsList.forEach((u) => {
+    (Array.isArray(u.priceOverrides) ? u.priceOverrides : []).forEach((ov) => {
+      all.push({ unitId: u.id, unitName: u.name || u.id, ...ov });
+    });
+  });
+
+  if (all.length === 0) {
+    listEl.innerHTML = `<p class="text-xs text-zinc-400 py-8 text-center">No dynamic weekend or event price overrides configured yet.</p>`;
+    return;
+  }
+
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  listEl.innerHTML = all.map((ov) => {
+    const daysLabel = Array.isArray(ov.daysOfWeek) && ov.daysOfWeek.length
+      ? ov.daysOfWeek.map((d) => dayNames[d] || "").filter(Boolean).join("/")
+      : "Every night";
+    return `
+      <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111113]">
+        <div>
+          <div class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(ov.unitName)} — ${escapeHtml(ov.label || "Event Rate")}</div>
+          <div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5">${escapeHtml(ov.startDate)} → ${escapeHtml(ov.endDate)} • ${escapeHtml(daysLabel)}</div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <strong class="text-sm tabular-nums text-emerald-700 dark:text-emerald-400">₱${Number(ov.nightlyPrice || 0).toLocaleString()}/nt</strong>
+          <button type="button" class="delete-po-btn text-[11px] text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 px-2.5 py-1 rounded-md hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer" data-unit-id="${escapeHtml(ov.unitId)}" data-ov-id="${escapeHtml(ov.id)}">Remove</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  listEl.querySelectorAll(".delete-po-btn").forEach((btn) => {
+    btn.onclick = async () => {
+      const unitId = btn.getAttribute("data-unit-id");
+      const ovId = btn.getAttribute("data-ov-id");
+      const unit = currentUnitsList.find((u) => String(u.id) === String(unitId));
+      if (!unit) return;
+      const next = (unit.priceOverrides || []).filter((x) => String(x.id) !== String(ovId));
+      try {
+        await updateDoc(doc(db, "units", unitId), { priceOverrides: next, updatedAt: serverTimestamp() });
+        unit.priceOverrides = next;
+        localStorage.removeItem("mp_units_catalog_v2");
+        localStorage.removeItem("mp_units_timestamp_v2");
+        showToast("Price override removed.", "info");
+        renderPriceOverridesSection();
+      } catch (err) {
+        alert("Failed to remove override: " + err.message);
+      }
+    };
+  });
+}
+
+function setupCalendarMatrixAndPricingEvents() {
+  const prevBtn = document.getElementById("matrix-prev-month-btn");
+  const nextBtn = document.getElementById("matrix-next-month-btn");
+  if (prevBtn) {
+    prevBtn.onclick = () => {
+      adminMatrixMonth--;
+      if (adminMatrixMonth < 0) { adminMatrixMonth = 11; adminMatrixYear--; }
+      renderAdminAvailabilityMatrix();
+    };
+  }
+  if (nextBtn) {
+    nextBtn.onclick = () => {
+      adminMatrixMonth++;
+      if (adminMatrixMonth > 11) { adminMatrixMonth = 0; adminMatrixYear++; }
+      renderAdminAvailabilityMatrix();
+    };
+  }
+
+  const poForm = document.getElementById("price-override-form");
+  if (poForm) {
+    poForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const unitId = document.getElementById("po-unit-select")?.value;
+      const label = document.getElementById("po-label")?.value.trim();
+      const startDate = document.getElementById("po-start-date")?.value;
+      const endDate = document.getElementById("po-end-date")?.value;
+      const nightlyPrice = Number(document.getElementById("po-price")?.value || 0);
+      const preset = document.getElementById("po-days-preset")?.value || "all";
+      if (!unitId || !label || !startDate || !endDate || endDate < startDate || nightlyPrice <= 0) {
+        return alert("Please enter a valid unit, label, date range, and nightly rate.");
+      }
+
+      const unit = currentUnitsList.find((u) => String(u.id) === String(unitId));
+      const daysOfWeek = preset === "all" ? [] : preset.split(",").map(Number);
+      const entry = {
+        id: `po_${Date.now()}`,
+        label,
+        startDate,
+        endDate,
+        nightlyPrice,
+        ...(daysOfWeek.length ? { daysOfWeek } : {}),
+      };
+      const nextOverrides = [...(Array.isArray(unit?.priceOverrides) ? unit.priceOverrides : []), entry];
+      const submitBtn = document.getElementById("po-submit-btn");
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        await setDoc(doc(db, "units", unitId), { priceOverrides: nextOverrides, updatedAt: serverTimestamp() }, { merge: true });
+        if (unit) unit.priceOverrides = nextOverrides;
+        localStorage.removeItem("mp_units_catalog_v2");
+        localStorage.removeItem("mp_units_timestamp_v2");
+        poForm.reset();
+        showToast("Dynamic price override saved!", "success");
+        renderPriceOverridesSection();
+      } catch (err) {
+        alert("Failed to save price override: " + err.message);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    };
+  }
 }
 
 function renderBlockedDatesSection() {
@@ -2694,7 +3256,7 @@ function renderBlockedDatesSection() {
         ${b.notes || b.specialRequests ? `<p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">${escapeHtml(b.notes || b.specialRequests)}</p>` : ""}
       </div>
       <div class="flex items-center gap-2">
-        <button class="convert-blocked-btn bg-yellow hover:bg-yellow-dark text-charcoal font-semibold px-3 py-1.5 rounded-md text-xs cursor-pointer" data-id="${b.id}">
+        <button class="convert-blocked-btn bg-prime-blue hover:bg-harbor-blue text-white font-semibold px-3 py-1.5 rounded-md text-xs cursor-pointer" data-id="${b.id}">
           Convert to Booking
         </button>
         <button class="unblock-dates-btn bg-white dark:bg-[#09090B] border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 font-medium px-3 py-1.5 rounded-md text-xs cursor-pointer" data-id="${b.id}">
@@ -2882,6 +3444,89 @@ function setupBlockDatesEvents() {
   }
 }
 
+let adminAuditLogsList = [];
+let activeAuditFilter = "all";
+let activeAuditSearch = "";
+
+function renderAdminAuditLogs() {
+  const tbody = document.getElementById("admin-audit-tbody");
+  if (!tbody) return;
+  const q = activeAuditSearch.trim().toLowerCase();
+  const rows = adminAuditLogsList.filter((e) => {
+    if (activeAuditFilter !== "all" && e.entityType !== activeAuditFilter) return false;
+    if (!q) return true;
+    const hay = `${e.action || ""} ${e.summary || ""} ${e.actorEmail || ""} ${e.unitName || ""} ${e.guestName || ""} ${e.bookingId || ""}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-zinc-400 text-xs">No money audit events recorded yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map((e) => {
+    const dt = e.createdAt ? new Date(e.createdAt).toLocaleString("en-PH") : "—";
+    return `
+      <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
+        <td class="py-3 px-4 font-mono text-[11px] whitespace-nowrap text-zinc-500 dark:text-zinc-400">${escapeHtml(dt)}</td>
+        <td class="py-3 px-4">
+          <span class="inline-block px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 font-mono text-[10px] font-semibold text-zinc-800 dark:text-zinc-200">${escapeHtml(e.action || "event")}</span>
+          <div class="text-zinc-600 dark:text-zinc-300 mt-1">${escapeHtml(e.summary || "")}</div>
+        </td>
+        <td class="py-3 px-4">
+          <div class="font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(e.unitName || "—")}</div>
+          <div class="text-[11px] text-zinc-500 dark:text-zinc-400">${escapeHtml(e.guestName || e.bookingId || "")}</div>
+        </td>
+        <td class="py-3 px-4 font-semibold tabular-nums whitespace-nowrap text-zinc-900 dark:text-zinc-100">${typeof e.amount === "number" ? "₱" + e.amount.toLocaleString() : "—"}</td>
+        <td class="py-3 px-4 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">${escapeHtml(e.actorEmail || e.actorUid || "system")}</td>
+        <td class="py-3 px-4 font-mono text-[10px] text-zinc-500 dark:text-zinc-400 max-w-[260px] break-all">
+          ${e.before ? `<div>Before: ${escapeHtml(JSON.stringify(e.before))}</div>` : ""}
+          ${e.after ? `<div class="text-zinc-800 dark:text-zinc-200">After: ${escapeHtml(JSON.stringify(e.after))}</div>` : ""}
+        </td>
+      </tr>`;
+  }).join("");
+}
+
+async function loadAdminAuditLogs() {
+  const tbody = document.getElementById("admin-audit-tbody");
+  if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-zinc-400 text-xs">Loading audit logs...</td></tr>`;
+  try {
+    const token = await auth.currentUser?.getIdToken();
+    const res = await fetch(`${API_BASE_URL}/audit-logs?limit=200`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    adminAuditLogsList = await res.json();
+    renderAdminAuditLogs();
+  } catch (err) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-red-500 text-xs">Could not load audit logs: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function setupAdminAuditEvents() {
+  document.querySelectorAll(".audit-filter-btn").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".audit-filter-btn").forEach((b) => {
+        b.classList.remove("bg-white", "dark:bg-zinc-900", "text-zinc-900", "dark:text-zinc-50", "shadow-xs");
+        b.classList.add("text-zinc-600", "dark:text-zinc-400");
+      });
+      btn.classList.add("bg-white", "dark:bg-zinc-900", "text-zinc-900", "dark:text-zinc-50", "shadow-xs");
+      btn.classList.remove("text-zinc-600", "dark:text-zinc-400");
+      activeAuditFilter = btn.getAttribute("data-audit-filter") || "all";
+      renderAdminAuditLogs();
+    };
+  });
+  const searchInp = document.getElementById("admin-audit-search");
+  if (searchInp) {
+    searchInp.addEventListener("input", () => {
+      activeAuditSearch = searchInp.value;
+      renderAdminAuditLogs();
+    });
+  }
+  const refBtn = document.getElementById("admin-audit-refresh-btn");
+  if (refBtn) refBtn.onclick = loadAdminAuditLogs;
+}
+
 // ========================================================
 // UTILS
 // ========================================================
@@ -2893,7 +3538,7 @@ function showToast(message, type = "info") {
 
   text.textContent = message;
   const lucideName = type === "success" ? "check-circle-2" : type === "error" ? "alert-circle" : "info";
-  const colorClass = type === "success" ? "text-emerald-400" : type === "error" ? "text-red-400" : "text-yellow";
+  const colorClass = type === "success" ? "text-emerald-400" : type === "error" ? "text-red-400" : "text-[#93C5FD]";
   icon.innerHTML = `<i data-lucide="${lucideName}" class="w-4 h-4 ${colorClass}"></i>`;
   refreshLucideIcons();
 

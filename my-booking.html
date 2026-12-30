@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Booking | Manila Prime Staycation</title>
+  <meta name="description" content="Check your Manila Prime Staycation booking status, upload payment balance proofs, submit valid guest IDs, and download your check-in pass." />
+  <meta name="robots" content="noindex, follow" />
+  <meta name="theme-color" content="#142E4B" />
+  <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32px.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/favicon-180px.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/styles.css?v=3.0" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    @media print {
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      #checkin-pass-card {
+        display: block !important;
+        border: 2px solid #18181b !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans bg-mist text-midnight-navy min-h-screen flex flex-col">
+
+  <!-- Unified Shared Header -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-brand-border sticky top-0 z-30 shadow-card no-print">
+    <div class="container mx-auto px-4 h-[68px] flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center shrink-0" aria-label="Manila Prime Staycation — Home">
+        <img src="/brand/horizontal-color.svg" alt="Manila Prime Staycation" width="208" height="54" class="h-10 sm:h-11 w-auto shrink-0" />
+      </a>
+      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-7 text-sm">
+        <a href="/" class="text-midnight-navy hover:text-prime-blue font-medium transition-colors">Home</a>
+        <a href="/units" class="text-midnight-navy hover:text-prime-blue font-medium transition-colors">Units</a>
+        <a href="/guide" class="text-midnight-navy hover:text-prime-blue font-medium transition-colors">Stay Guide</a>
+        <a href="/my-booking" class="text-prime-blue font-semibold transition-colors">My Booking</a>
+      </nav>
+      <a href="/book" class="text-xs sm:text-sm font-bold bg-prime-blue hover:bg-harbor-blue text-white px-5 py-2.5 rounded-full transition-colors shrink-0">
+        Book Now
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
+
+    <!-- Lookup Card -->
+    <section id="lookup-card" class="bg-white rounded-2xl shadow-sm border border-brand-border p-6 sm:p-8 no-print">
+      <div class="max-w-xl">
+        <span class="inline-block bg-morning-blue text-harbor-blue text-xs font-semibold px-3 py-1 rounded-full mb-2">Guest Self-Service</span>
+        <h1 class="text-2xl sm:text-3xl font-sans font-bold text-midnight-navy">Check Your Booking</h1>
+        <p class="text-sm text-brand-ink-secondary mt-1.5">
+          Enter your Booking Reference ID and the phone number or email address used during booking to check payment status, upload balance receipts or valid IDs, and download your check-in pass.
+        </p>
+      </div>
+
+      <form id="lookup-form" class="mt-6 grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-5">
+          <label for="lookup-ref" class="block text-xs font-semibold text-gray-700 mb-1">Booking Reference ID *</label>
+          <input
+            type="text"
+            id="lookup-ref"
+            required
+            placeholder="e.g. yjPbmjMo1i..."
+            class="w-full h-11 rounded-xl border border-brand-input-border focus:border-prime-blue px-3.5 text-sm font-mono outline-none bg-gray-50 focus:bg-white"
+          />
+        </div>
+        <div class="sm:col-span-5">
+          <label for="lookup-contact" class="block text-xs font-semibold text-gray-700 mb-1">Phone Number or Email *</label>
+          <input
+            type="text"
+            id="lookup-contact"
+            required
+            placeholder="e.g. 0917XXXXXXX or email"
+            class="w-full h-11 rounded-xl border border-brand-input-border focus:border-prime-blue px-3.5 text-sm outline-none bg-gray-50 focus:bg-white"
+          />
+        </div>
+        <div class="sm:col-span-2 flex items-end">
+          <button
+            type="submit"
+            id="lookup-submit-btn"
+            class="w-full h-11 rounded-xl bg-prime-blue hover:bg-harbor-blue text-white font-bold text-sm transition-colors cursor-pointer"
+          >
+            Find
+          </button>
+        </div>
+      </form>
+
+      <div id="lookup-error" class="hidden mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+    </section>
+
+    <!-- Results Area -->
+    <div id="portal-result" class="hidden space-y-6">
+
+      <!-- Check-In Pass (Unlocked when status === confirmed) -->
+      <section id="checkin-pass-card" class="hidden bg-white rounded-2xl border-2 border-emerald-500/50 shadow-sm p-6 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
+              <i class="fas fa-check-circle"></i> Confirmed Check-In Pass
+            </span>
+            <h2 class="text-xl font-sans font-bold text-midnight-navy mt-2" id="pass-unit-name">Unit</h2>
+            <p class="text-xs text-brand-ink-secondary" id="pass-tower">Shore Residences, Pasay City</p>
+          </div>
+          <div class="text-right no-print">
+            <button
+              type="button"
+              id="print-pass-btn"
+              class="inline-flex items-center gap-1.5 bg-midnight-navy hover:bg-harbor-blue text-white text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer"
+            >
+              <i class="fas fa-print"></i> Download / Print PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+          <div>
+            <span class="text-brand-ink-secondary block">Booking Ref</span>
+            <strong class="font-mono text-midnight-navy break-all" id="pass-ref">—</strong>
+          </div>
+          <div>
+            <span class="text-brand-ink-secondary block">Primary Guest</span>
+            <strong class="text-midnight-navy" id="pass-guest">—</strong>
+          </div>
+          <div>
+            <span class="text-brand-ink-secondary block">Check-in</span>
+            <strong class="text-midnight-navy" id="pass-checkin">—</strong>
+            <span class="text-brand-ink-secondary block">2:00 PM</span>
+          </div>
+          <div>
+            <span class="text-brand-ink-secondary block">Check-out</span>
+            <strong class="text-midnight-navy" id="pass-checkout">—</strong>
+            <span class="text-brand-ink-secondary block">12:00 PM</span>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 rounded-xl p-3.5 text-xs flex flex-wrap items-center justify-between gap-2 border border-gray-100">
+          <span><strong>Support:</strong> <a href="tel:+639850600545" class="text-blue-600 hover:underline">09850600545</a></span>
+          <a href="https://maps.app.goo.gl/c9DLGQJCrnJ7igkU7" target="_blank" rel="noopener" class="text-blue-600 font-semibold hover:underline">
+            <i class="fas fa-map-marker-alt mr-1"></i> Open Shore Residences on Google Maps
+          </a>
+        </div>
+        <div id="pass-guests-wrap" class="text-xs text-gray-700"></div>
+      </section>
+
+      <!-- Booking Status & Balance Summary -->
+      <section class="bg-white rounded-2xl border border-brand-border shadow-sm p-6 space-y-5 no-print">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span class="text-xs font-mono text-brand-ink-secondary block" id="res-ref">Ref: —</span>
+            <h2 class="text-xl font-bold text-midnight-navy mt-0.5" id="res-unit">—</h2>
+            <p class="text-xs text-brand-ink-secondary" id="res-dates">—</p>
+          </div>
+          <span id="res-status-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-morning-blue text-harbor-blue">—</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-gray-50 rounded-xl p-4 border border-gray-100 text-xs">
+          <div>
+            <span class="text-brand-ink-secondary block">Booking Total</span>
+            <strong class="text-base text-midnight-navy" id="res-total">₱0</strong>
+          </div>
+          <div>
+            <span class="text-brand-ink-secondary block">Verified Paid</span>
+            <strong class="text-base text-emerald-700" id="res-paid">₱0</strong>
+          </div>
+          <div>
+            <span class="text-brand-ink-secondary block">Remaining Balance</span>
+            <strong class="text-base text-amber-700" id="res-balance">₱0</strong>
+          </div>
+          <div>
+            <span class="text-brand-ink-secondary block">Security Deposit</span>
+            <strong class="text-base text-midnight-navy" id="res-deposit">₱0</strong>
+            <span class="block text-[10px] text-brand-ink-secondary" id="res-deposit-status">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Upload Balance / Installment Payment Proof -->
+      <section id="portal-payment-section" class="hidden bg-white rounded-2xl border border-brand-border shadow-sm p-6 space-y-4 no-print">
+        <div>
+          <h3 class="text-base font-bold text-midnight-navy">Upload Payment Proof</h3>
+          <p class="text-xs text-brand-ink-secondary">Pay your remaining balance or installment and upload your screenshot below for verification.</p>
+        </div>
+
+        <div id="portal-mop-tabs" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center p-4 bg-morning-blue/40 rounded-xl border border-prime-blue/40 text-xs">
+          <div class="text-center">
+            <div class="w-36 h-36 bg-white p-1.5 rounded-xl border border-brand-border mx-auto flex items-center justify-center">
+              <img id="portal-qr-img" src="/brand/app-icon-512px.png" alt="Payment QR" class="max-w-full max-h-full object-contain" />
+            </div>
+            <span id="portal-qr-caption" class="text-[11px] font-bold text-midnight-navy uppercase mt-1.5 block">QR Code</span>
+          </div>
+          <div class="space-y-2">
+            <div>
+              <span class="text-brand-ink-secondary block">Account Name:</span>
+              <strong id="portal-acc-name" class="text-midnight-navy text-sm">—</strong>
+            </div>
+            <div>
+              <span class="text-brand-ink-secondary block">Account Number:</span>
+              <div class="flex items-center gap-2 mt-0.5">
+                <strong id="portal-acc-number" class="text-midnight-navy text-sm font-mono">—</strong>
+                <button type="button" id="portal-copy-acc-btn" class="px-2 py-0.5 rounded border border-brand-input-border bg-white text-[10px] font-semibold cursor-pointer">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form id="portal-proof-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="portal-ref-input" class="block font-semibold text-gray-700 mb-1">Transaction Reference No. *</label>
+              <input type="text" id="portal-ref-input" required placeholder="e.g. 901234567890" class="w-full h-10 rounded-xl border border-brand-input-border px-3 font-mono outline-none focus:border-prime-blue" />
+            </div>
+            <div>
+              <label for="portal-amt-input" class="block font-semibold text-gray-700 mb-1">Amount Paid (₱)</label>
+              <input type="number" id="portal-amt-input" min="1" step="0.01" placeholder="Optional — auto-detected" class="w-full h-10 rounded-xl border border-brand-input-border px-3 outline-none focus:border-prime-blue" />
+            </div>
+          </div>
+          <div>
+            <label for="portal-proof-file" class="block font-semibold text-gray-700 mb-1">Receipt Screenshot *</label>
+            <input type="file" id="portal-proof-file" accept="image/*" required class="w-full text-xs text-brand-ink-secondary file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-prime-blue file:text-white cursor-pointer" />
+          </div>
+          <div id="portal-proof-msg" class="hidden p-2.5 rounded-lg text-xs font-medium"></div>
+          <button type="submit" id="portal-proof-submit" class="w-full sm:w-auto bg-prime-blue hover:bg-harbor-blue text-white font-bold px-6 py-2.5 rounded-xl transition-colors cursor-pointer">
+            Submit Payment Proof
+          </button>
+        </form>
+      </section>
+
+      <!-- Digital Valid Guest ID Upload (R2 ids/ with 30-day auto-delete) -->
+      <section class="bg-white rounded-2xl border border-brand-border shadow-sm p-6 space-y-4 no-print">
+        <div>
+          <h3 class="text-base font-bold text-midnight-navy">Upload Valid Guest ID</h3>
+          <p class="text-xs text-brand-ink-secondary">
+            Required by Shore Residences building admin for guest clearance. ID images are compressed and <strong>automatically deleted after 30 days</strong>.
+          </p>
+        </div>
+
+        <form id="portal-id-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs items-end">
+          <div class="sm:col-span-4">
+            <label for="portal-id-label" class="block font-semibold text-gray-700 mb-1">Guest Name *</label>
+            <input type="text" id="portal-id-label" required placeholder="e.g. Juan Dela Cruz" class="w-full h-10 rounded-xl border border-brand-input-border px-3 outline-none focus:border-prime-blue" />
+          </div>
+          <div class="sm:col-span-5">
+            <label for="portal-id-file" class="block font-semibold text-gray-700 mb-1">Valid ID Photo *</label>
+            <input type="file" id="portal-id-file" accept="image/*" required class="w-full text-xs text-brand-ink-secondary file:mr-2.5 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-midnight-navy file:text-white cursor-pointer" />
+          </div>
+          <div class="sm:col-span-3">
+            <button type="submit" id="portal-id-submit" class="w-full h-10 bg-midnight-navy hover:bg-harbor-blue text-white font-semibold rounded-xl transition-colors cursor-pointer">
+              Upload ID
+            </button>
+          </div>
+        </form>
+        <div id="portal-id-msg" class="hidden p-2.5 rounded-lg text-xs font-medium"></div>
+
+        <div id="portal-ids-list" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- Payment History -->
+      <section class="bg-white rounded-2xl border border-brand-border shadow-sm p-6 space-y-3 no-print">
+        <h3 class="text-base font-bold text-midnight-navy">Submitted Payments</h3>
+        <div id="portal-payments-list" class="space-y-2.5 text-xs"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="bg-white border-t border-brand-border py-5 text-center text-xs text-brand-ink-secondary no-print">
+    &copy; 2026 Manila Prime Staycation • Shore Residences, Pasay City •
+    <a href="/" class="text-midnight-navy font-medium hover:underline">Home</a> •
+    <a href="/units" class="text-midnight-navy font-medium hover:underline">Units</a> •
+    <a href="/guide" class="text-midnight-navy font-medium hover:underline">Stay Guide</a> •
+    <a href="/book" class="text-midnight-navy font-medium hover:underline">Book Now</a>
+  </footer>
+
+  <script type="module" src="/js/my-booking.js?v=1.0"></script>
+</body>
+</html>

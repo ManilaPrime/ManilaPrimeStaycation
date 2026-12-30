@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "include": [
+    "/events",
+    "/events/*",
+    "/units/*",
+    "/sitemap.xml"
+  ],
+  "exclude": [
+    "/admin/*",
+    "/admin",
+    "/units",
+    "/units/"
+  ]
+}

@@ -1,3 +1,11 @@
 # Cloudflare Pages Redirects
 /admin        /admin/index.html   200
 /admin/       /admin/index.html   200
+/my-booking   /my-booking.html    200
+/my-booking/  /my-booking.html    200
+/units        /units/index.html   200
+/units/       /units/index.html   200
+/book         /book/index.html    200
+/book/        /book/index.html    200
+/guide        /guide/index.html   200
+/guide/       /guide/index.html   200
