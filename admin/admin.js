@@ -10,6 +10,7 @@ import {
 } from "/js/firebase-app.js";
 import {
   OWNER_WEBSITE_MARKUP_PER_NIGHT,
+  DEFAULT_WEB_DEV_MARKUP_PER_NIGHT,
   getUnitBasePrice,
   getWebsiteNightlyRate,
   getAllGuestFullNames,
@@ -53,6 +54,8 @@ let currentBookingsById = new Map();
 let currentBookingPaymentsMap = new Map();
 let activeBookingFilter = "all";
 let activeBookingSearch = "";
+let activeDashboardPeriod = "all";
+let dashboardPeriodBound = false;
 let bookingVisibleLimit = 50;
 let bookingRenderRaf = 0;
 let paymentSettingsLoadedOnce = false;
@@ -559,7 +562,11 @@ function setupTabNavigation() {
       if (typeof window.__closeAdminMobileSidebar === "function") window.__closeAdminMobileSidebar();
 
       // Update titles and header button
-      if (targetId === "tab-units") {
+      if (targetId === "tab-dashboard") {
+        pageTitle.textContent = "Developer Earnings Dashboard";
+        topActionBtn.classList.add("hidden");
+        renderDevDashboard();
+      } else if (targetId === "tab-units") {
         pageTitle.textContent = "Units & Photo Management";
         topActionBtn.classList.remove("hidden");
         topActionBtn.innerHTML = `<i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Add New Unit</span>`;
@@ -589,10 +596,11 @@ function setupTabNavigation() {
     };
   });
 
-  // Top Action default
+  // Top Action default (hidden on Dashboard tab)
   if (topActionBtn) {
     topActionBtn.onclick = () => openUnitEditModal(null);
   }
+  setupDashboardPeriodButtons();
 }
 
 // ========================================================
@@ -1215,6 +1223,7 @@ function listenToBookings() {
     }
 
     scheduleBookingsRender();
+    renderDevDashboard();
     renderBlockedDatesSection();
     renderAdminAvailabilityMatrix();
   }, (err) => {
@@ -3546,4 +3555,269 @@ function showToast(message, type = "info") {
   setTimeout(() => {
     toast.classList.add("translate-y-16", "opacity-0", "pointer-events-none");
   }, 3500);
+}
+
+// ========================================================
+// DEVELOPER EARNINGS DASHBOARD
+// ========================================================
+function setupDashboardPeriodButtons() {
+  if (dashboardPeriodBound) return;
+  dashboardPeriodBound = true;
+  document.querySelectorAll(".dash-period-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeDashboardPeriod = btn.getAttribute("data-dash-period") || "all";
+      document.querySelectorAll(".dash-period-btn").forEach((b) => {
+        const active = b === btn;
+        b.className = active
+          ? "dash-period-btn px-3 py-1 rounded-md font-semibold bg-white dark:bg-[#18181B] text-zinc-900 dark:text-zinc-50 shadow-xs cursor-pointer"
+          : "dash-period-btn px-3 py-1 rounded-md font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer";
+      });
+      renderDevDashboard();
+    });
+  });
+}
+
+function getBookingNightsCount(b) {
+  if (b?.checkinDate && b?.checkoutDate) {
+    const ci = new Date(`${String(b.checkinDate).split("T")[0]}T00:00:00Z`);
+    const co = new Date(`${String(b.checkoutDate).split("T")[0]}T00:00:00Z`);
+    if (!Number.isNaN(ci.getTime()) && !Number.isNaN(co.getTime())) {
+      return Math.max(1, Math.round((co.getTime() - ci.getTime()) / 86400000));
+    }
+  }
+  return 1;
+}
+
+function computeBookingRevenueSplit(b) {
+  const nights = getBookingNightsCount(b);
+  const totalAmount = Math.max(0, Number(b?.totalAmount || 0) || 0);
+  const hasExplicitSplit =
+    b?.websiteDevShare !== undefined && b?.websiteDevShare !== null && b?.websiteDevShare !== "";
+
+  if (hasExplicitSplit) {
+    const devShare = Math.max(0, Number(b.websiteDevShare) || 0);
+    const ownerSurplus = Math.max(0, Number(b.ownerSurplus ?? OWNER_WEBSITE_MARKUP_PER_NIGHT * nights) || 0);
+    const baseRevenue = Math.max(0, Number(b.baseRevenue ?? (totalAmount - ownerSurplus - devShare)) || 0);
+    return { nights, totalAmount, baseRevenue, ownerSurplus, devShare };
+  }
+
+  // Fallback for legacy website bookings missing stored split fields
+  const devShare = Math.min(totalAmount, DEFAULT_WEB_DEV_MARKUP_PER_NIGHT * nights);
+  const remaining = Math.max(0, totalAmount - devShare);
+  const ownerSurplus = Math.min(remaining, OWNER_WEBSITE_MARKUP_PER_NIGHT * nights);
+  const baseRevenue = Math.max(0, totalAmount - devShare - ownerSurplus);
+  return { nights, totalAmount, baseRevenue, ownerSurplus, devShare };
+}
+
+function matchesDashboardPeriod(b, period) {
+  if (period === "all") return true;
+  const rawDate = String(b?.checkinDate || b?.createdAt || "").split("T")[0];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return false;
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const curMonthPrefix = `${y}-${String(m).padStart(2, "0")}`;
+  if (period === "this-month") return rawDate.startsWith(curMonthPrefix);
+  if (period === "this-year") return rawDate.startsWith(`${y}-`);
+  if (period === "last-month") {
+    const ly = m === 1 ? y - 1 : y;
+    const lm = m === 1 ? 12 : m - 1;
+    return rawDate.startsWith(`${ly}-${String(lm).padStart(2, "0")}`);
+  }
+  return true;
+}
+
+function renderDevDashboard() {
+  const earnedEl = document.getElementById("dash-dev-earned");
+  if (!earnedEl) return;
+
+  const phpFmt = (n) => `₱${Math.round(Number(n) || 0).toLocaleString("en-PH")}`;
+  const allWebBookings = currentBookingsList.filter((b) => {
+    if (!isWebsiteBookingRecord(b)) return false;
+    const st = String(b.status || "").toLowerCase();
+    return st !== "cancelled" && st !== "blocked" && b.bookingType !== "blocked";
+  });
+  const periodBookings = allWebBookings.filter((b) => matchesDashboardPeriod(b, activeDashboardPeriod));
+
+  let earnedTotal = 0;
+  let earnedCount = 0;
+  let pendingTotal = 0;
+  let pendingCount = 0;
+  let totalNights = 0;
+  let totalVolume = 0;
+  let totalBase = 0;
+  let totalOwner = 0;
+  let totalDev = 0;
+  const unitMap = new Map();
+
+  const rows = periodBookings.map((b) => {
+    const split = computeBookingRevenueSplit(b);
+    const payStatus = String(b.paymentStatus || b.bookingPaymentStatus || "").trim().toLowerCase();
+    const isPaid = payStatus === "paid";
+
+    if (isPaid) {
+      earnedTotal += split.devShare;
+      earnedCount += 1;
+    } else {
+      pendingTotal += split.devShare;
+      pendingCount += 1;
+    }
+
+    totalNights += split.nights;
+    totalVolume += split.totalAmount;
+    totalBase += split.baseRevenue;
+    totalOwner += split.ownerSurplus;
+    totalDev += split.devShare;
+
+    const unitLabel = b.unitName || currentUnitsList.find((u) => u.id === b.unitId)?.name || b.unitId || "Unit";
+    const curUnit = unitMap.get(unitLabel) || { name: unitLabel, devShare: 0, earned: 0, nights: 0, count: 0 };
+    curUnit.devShare += split.devShare;
+    if (isPaid) curUnit.earned += split.devShare;
+    curUnit.nights += split.nights;
+    curUnit.count += 1;
+    unitMap.set(unitLabel, curUnit);
+
+    return { b, split, isPaid, payStatus, unitLabel };
+  });
+
+  // Update KPI Cards
+  earnedEl.textContent = phpFmt(earnedTotal);
+  const earnedSub = document.getElementById("dash-dev-earned-sub");
+  if (earnedSub) earnedSub.textContent = `${earnedCount} paid booking${earnedCount === 1 ? "" : "s"}`;
+
+  const pendingEl = document.getElementById("dash-dev-pending");
+  if (pendingEl) pendingEl.textContent = phpFmt(pendingTotal);
+  const pendingSub = document.getElementById("dash-dev-pending-sub");
+  if (pendingSub) pendingSub.textContent = `${pendingCount} unpaid / partial`;
+
+  const nightsEl = document.getElementById("dash-web-nights");
+  if (nightsEl) nightsEl.textContent = totalNights.toLocaleString("en-PH");
+  const avgEl = document.getElementById("dash-web-avg");
+  const avgPerNight = totalNights > 0 ? totalDev / totalNights : 0;
+  if (avgEl) avgEl.textContent = `Avg ${phpFmt(avgPerNight)} / night dev`;
+
+  const volEl = document.getElementById("dash-web-volume");
+  if (volEl) volEl.textContent = phpFmt(totalVolume);
+  const countEl = document.getElementById("dash-web-bookings-count");
+  if (countEl) countEl.textContent = `${periodBookings.length} website booking${periodBookings.length === 1 ? "" : "s"}`;
+
+  // Update 3-Way Split Bar
+  const splitSum = totalBase + totalOwner + totalDev;
+  const pct = (v) => (splitSum > 0 ? `${Math.round((v / splitSum) * 1000) / 10}%` : "0%");
+  const barBase = document.getElementById("dash-bar-base");
+  const barOwner = document.getElementById("dash-bar-owner");
+  const barDev = document.getElementById("dash-bar-dev");
+  if (barBase) barBase.style.width = pct(totalBase);
+  if (barOwner) barOwner.style.width = pct(totalOwner);
+  if (barDev) barDev.style.width = pct(totalDev);
+
+  const sBase = document.getElementById("dash-split-base");
+  const sOwner = document.getElementById("dash-split-owner");
+  const sDev = document.getElementById("dash-split-dev");
+  if (sBase) sBase.textContent = `${phpFmt(totalBase)} (${pct(totalBase)})`;
+  if (sOwner) sOwner.textContent = `${phpFmt(totalOwner)} (${pct(totalOwner)})`;
+  if (sDev) sDev.textContent = `${phpFmt(totalDev)} (${pct(totalDev)})`;
+
+  // Monthly Chart (last 6 months across all website bookings)
+  const chartEl = document.getElementById("dash-monthly-chart");
+  if (chartEl) {
+    const months = [];
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+      months.push({
+        key,
+        label: dt.toLocaleDateString("en-US", { month: "short" }),
+        earned: 0,
+        pending: 0,
+      });
+    }
+    const monthByKey = new Map(months.map((m) => [m.key, m]));
+    for (const b of allWebBookings) {
+      const ym = String(b.checkinDate || b.createdAt || "").slice(0, 7);
+      const bucket = monthByKey.get(ym);
+      if (!bucket) continue;
+      const split = computeBookingRevenueSplit(b);
+      const isPaid = String(b.paymentStatus || b.bookingPaymentStatus || "").trim().toLowerCase() === "paid";
+      if (isPaid) bucket.earned += split.devShare;
+      else bucket.pending += split.devShare;
+    }
+    const maxMonthTotal = Math.max(1, ...months.map((m) => m.earned + m.pending));
+    chartEl.innerHTML = months
+      .map((m) => {
+        const tot = m.earned + m.pending;
+        const earnedH = Math.round((m.earned / maxMonthTotal) * 100);
+        const pendingH = Math.round((m.pending / maxMonthTotal) * 100);
+        return `
+          <div class="flex-1 h-full flex flex-col justify-end items-center gap-1.5 min-w-0" title="${m.label}: ${phpFmt(m.earned)} earned, ${phpFmt(m.pending)} pending">
+            <span class="text-[10px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-400 truncate">${tot > 0 ? phpFmt(tot) : "—"}</span>
+            <div class="w-full max-w-[44px] h-[125px] flex flex-col justify-end rounded-t-md overflow-hidden bg-zinc-100 dark:bg-zinc-800/70">
+              ${pendingH > 0 ? `<div class="w-full bg-amber-400" style="height:${pendingH}%"></div>` : ""}
+              ${earnedH > 0 ? `<div class="w-full bg-emerald-500" style="height:${earnedH}%"></div>` : ""}
+            </div>
+            <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 pb-1">${m.label}</span>
+          </div>`;
+      })
+      .join("");
+  }
+
+  // Earnings by Unit
+  const unitListEl = document.getElementById("dash-by-unit-list");
+  if (unitListEl) {
+    const unitRows = Array.from(unitMap.values()).sort((a, b) => b.devShare - a.devShare);
+    if (unitRows.length === 0) {
+      unitListEl.innerHTML = `<div class="text-xs text-zinc-500 dark:text-zinc-400 py-8 text-center">No website bookings in this period yet.</div>`;
+    } else {
+      const maxU = Math.max(1, unitRows[0].devShare);
+      unitListEl.innerHTML = unitRows
+        .map(
+          (u) => `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium text-zinc-800 dark:text-zinc-200 truncate">${escapeHtml(u.name)}</span>
+              <strong class="tabular-nums text-prime-blue dark:text-[#60A5FA] shrink-0">${phpFmt(u.devShare)}</strong>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+              <div class="h-full rounded-full bg-prime-blue" style="width:${Math.max(4, Math.round((u.devShare / maxU) * 100))}%"></div>
+            </div>
+            <div class="text-[10px] text-zinc-500 dark:text-zinc-400">${u.count} booking${u.count === 1 ? "" : "s"} • ${u.nights} night${u.nights === 1 ? "" : "s"} • ${phpFmt(u.earned)} paid</div>
+          </div>`
+        )
+        .join("");
+    }
+  }
+
+  // Bookings Breakdown Table
+  const tbody = document.getElementById("dash-bookings-tbody");
+  const tblCount = document.getElementById("dash-table-count");
+  if (tblCount) tblCount.textContent = `${rows.length} booking${rows.length === 1 ? "" : "s"}`;
+  if (tbody) {
+    if (rows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-zinc-500 dark:text-zinc-400">No website bookings found for this period.</td></tr>`;
+    } else {
+      rows.sort((a, b) => String(b.b.checkinDate || b.b.createdAt || "").localeCompare(String(a.b.checkinDate || a.b.createdAt || "")));
+      tbody.innerHTML = rows
+        .map(({ b, split, isPaid, payStatus, unitLabel }) => {
+          const guest = `${b.guestFirstName || ""} ${b.guestLastName || ""}`.trim() || b.guestName || "Guest";
+          const statusLabel = isPaid ? "Paid" : payStatus === "partial" ? "Partial" : (b.paymentStatus || "Pending");
+          const badgeCls = isPaid
+            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+            : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
+          return `
+            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+              <td class="px-4 py-2.5 font-medium text-zinc-900 dark:text-zinc-100 whitespace-nowrap">${escapeHtml(unitLabel)}</td>
+              <td class="px-4 py-2.5 text-zinc-700 dark:text-zinc-300 whitespace-nowrap">${escapeHtml(guest)}</td>
+              <td class="px-4 py-2.5 text-zinc-500 dark:text-zinc-400 whitespace-nowrap font-mono text-[11px]">${escapeHtml(b.checkinDate || "")} → ${escapeHtml(b.checkoutDate || "")}</td>
+              <td class="px-4 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">${split.nights}</td>
+              <td class="px-4 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">${phpFmt(split.totalAmount)}</td>
+              <td class="px-4 py-2.5 text-right tabular-nums font-semibold text-prime-blue dark:text-[#60A5FA]">${phpFmt(split.devShare)}</td>
+              <td class="px-4 py-2.5 text-right"><span class="inline-flex px-2 py-0.5 rounded-md border text-[10px] font-semibold ${badgeCls}">${escapeHtml(statusLabel)}</span></td>
+            </tr>`;
+        })
+        .join("");
+    }
+  }
+
+  refreshLucideIcons();
 }

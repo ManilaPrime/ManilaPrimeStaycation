@@ -270,7 +270,12 @@
 
       <!-- Navigation Tabs -->
       <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
-        <button type="button" class="nav-tab-btn active w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-50 border-l-2 border-prime-blue" data-tab="tab-units">
+        <button type="button" class="nav-tab-btn active w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-50 border-l-2 border-prime-blue" data-tab="tab-dashboard">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Dev Dashboard</span>
+        </button>
+
+        <button type="button" class="nav-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 border-l-2 border-transparent transition-colors" data-tab="tab-units">
           <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
           <span class="truncate">Units &amp; Photos</span>
         </button>
@@ -348,7 +353,7 @@
             <i data-lucide="menu" class="w-4 h-4"></i>
           </button>
           <div class="min-w-0">
-            <h1 class="text-sm md:text-base font-semibold text-zinc-900 dark:text-zinc-50 truncate" id="page-title">Units &amp; Photo Management</h1>
+            <h1 class="text-sm md:text-base font-semibold text-zinc-900 dark:text-zinc-50 truncate" id="page-title">Developer Earnings Dashboard</h1>
           </div>
         </div>
 
@@ -364,7 +369,7 @@
             <span class="hidden sm:inline">Live Site</span>
           </a>
 
-          <button type="button" id="top-action-btn" class="h-8 px-3 rounded-lg bg-prime-blue hover:bg-harbor-blue text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+          <button type="button" id="top-action-btn" class="hidden h-8 px-3 rounded-lg bg-prime-blue hover:bg-harbor-blue text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>Add New Unit</span>
           </button>
@@ -373,8 +378,136 @@
 
       <main class="flex-1 p-4 md:p-6 overflow-y-auto space-y-6">
 
+        <!-- ================= TAB 0: DEVELOPER EARNINGS DASHBOARD ================= -->
+        <section id="tab-dashboard" class="tab-content space-y-5">
+          <!-- Period Filter Row -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-50">Website Developer Earnings</h2>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400">Live share from direct website bookings (excludes cancelled &amp; blocked dates).</p>
+            </div>
+            <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-zinc-200/70 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-800 text-xs" role="group" aria-label="Dashboard period filter">
+              <button type="button" data-dash-period="all" class="dash-period-btn px-3 py-1 rounded-md font-semibold bg-white dark:bg-[#18181B] text-zinc-900 dark:text-zinc-50 shadow-xs cursor-pointer">All Time</button>
+              <button type="button" data-dash-period="this-month" class="dash-period-btn px-3 py-1 rounded-md font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer">This Month</button>
+              <button type="button" data-dash-period="last-month" class="dash-period-btn px-3 py-1 rounded-md font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer">Last Month</button>
+              <button type="button" data-dash-period="this-year" class="dash-period-btn px-3 py-1 rounded-md font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer">This Year</button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-white dark:bg-[#18181B] p-4 rounded-xl border border-zinc-200 dark:border-zinc-800">
+              <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-500"></i> Earned (Paid)
+              </span>
+              <span class="text-2xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 mt-1.5 block" id="dash-dev-earned">₱0</span>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 block" id="dash-dev-earned-sub">0 paid bookings</span>
+            </div>
+
+            <div class="bg-white dark:bg-[#18181B] p-4 rounded-xl border border-zinc-200 dark:border-zinc-800">
+              <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-500"></i> Pending Share
+              </span>
+              <span class="text-2xl font-semibold tabular-nums text-amber-600 dark:text-amber-400 mt-1.5 block" id="dash-dev-pending">₱0</span>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 block" id="dash-dev-pending-sub">0 unpaid / partial</span>
+            </div>
+
+            <div class="bg-white dark:bg-[#18181B] p-4 rounded-xl border border-zinc-200 dark:border-zinc-800">
+              <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="moon" class="w-3.5 h-3.5 text-prime-blue"></i> Website Nights
+              </span>
+              <span class="text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50 mt-1.5 block" id="dash-web-nights">0</span>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 block" id="dash-web-avg">Avg ₱0 / night dev</span>
+            </div>
+
+            <div class="bg-white dark:bg-[#18181B] p-4 rounded-xl border border-zinc-200 dark:border-zinc-800">
+              <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5 text-prime-blue"></i> Website Volume
+              </span>
+              <span class="text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50 mt-1.5 block" id="dash-web-volume">₱0</span>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 block" id="dash-web-bookings-count">0 website bookings</span>
+            </div>
+          </div>
+
+          <!-- 3-Way Revenue Split Bar -->
+          <div class="bg-white dark:bg-[#18181B] p-4 md:p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Website Revenue Split</h3>
+              <span class="text-xs text-zinc-500 dark:text-zinc-400" id="dash-split-note">Default markup: ₱300/nt Owner • ₱400/nt Web Dev</span>
+            </div>
+            <div class="w-full h-3 rounded-full overflow-hidden bg-zinc-100 dark:bg-zinc-800 flex" aria-label="Revenue split bar">
+              <div id="dash-bar-base" class="h-full bg-midnight-navy dark:bg-zinc-400 transition-all duration-300" style="width: 0%" title="Base Revenue"></div>
+              <div id="dash-bar-owner" class="h-full bg-sky-400 transition-all duration-300" style="width: 0%" title="Owner Markup"></div>
+              <div id="dash-bar-dev" class="h-full bg-prime-blue transition-all duration-300" style="width: 0%" title="Web Dev Share"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+              <div class="flex items-center justify-between sm:justify-start gap-2">
+                <span class="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400"><span class="w-2.5 h-2.5 rounded-sm bg-midnight-navy dark:bg-zinc-400"></span>Base Unit Rate</span>
+                <strong class="tabular-nums text-zinc-900 dark:text-zinc-100" id="dash-split-base">₱0</strong>
+              </div>
+              <div class="flex items-center justify-between sm:justify-start gap-2">
+                <span class="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400"></span>Owner Markup</span>
+                <strong class="tabular-nums text-zinc-900 dark:text-zinc-100" id="dash-split-owner">₱0</strong>
+              </div>
+              <div class="flex items-center justify-between sm:justify-start gap-2">
+                <span class="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400"><span class="w-2.5 h-2.5 rounded-sm bg-prime-blue"></span>Your Dev Share</span>
+                <strong class="tabular-nums text-prime-blue dark:text-[#60A5FA]" id="dash-split-dev">₱0</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Monthly Chart + Unit Breakdown -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 bg-white dark:bg-[#18181B] p-4 md:p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Monthly Dev Earnings</h3>
+                  <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Last 6 months (by check-in month)</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-500"></span>Earned</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-amber-400"></span>Pending</span>
+                </div>
+              </div>
+              <div id="dash-monthly-chart" class="h-48 flex items-end gap-3 pt-4 border-b border-zinc-200 dark:border-zinc-800"></div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white dark:bg-[#18181B] p-4 md:p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3">
+              <div>
+                <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Earnings by Unit</h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Total web dev share per condo</p>
+              </div>
+              <div id="dash-by-unit-list" class="space-y-2.5 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- Website Bookings Earnings Table -->
+          <div class="bg-white dark:bg-[#18181B] rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+            <div class="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Website Bookings Breakdown</h3>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400" id="dash-table-count">0 bookings</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-zinc-50 dark:bg-[#111113] border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <tr>
+                    <th class="px-4 py-2.5 font-medium">Unit</th>
+                    <th class="px-4 py-2.5 font-medium">Guest</th>
+                    <th class="px-4 py-2.5 font-medium">Stay Dates</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Nights</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Booking Total</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Your Share</th>
+                    <th class="px-4 py-2.5 font-medium text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-bookings-tbody" class="divide-y divide-zinc-200 dark:divide-zinc-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- ================= TAB 1: UNITS & PHOTOS ================= -->
-        <section id="tab-units" class="tab-content space-y-5">
+        <section id="tab-units" class="tab-content hidden space-y-5">
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="admin-units-grid">
             <!-- Populated via admin.js -->
           </div>
