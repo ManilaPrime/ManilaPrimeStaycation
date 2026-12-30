@@ -70,12 +70,12 @@ function renderChatWidget() {
     ? "fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 flex items-center gap-3"
     : "fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50 flex items-center gap-3";
   launcher.innerHTML = `
-    <div id="mp-chat-tooltip" class="${tooltipSeen ? "hidden" : "hidden sm:flex"} items-center bg-white text-midnight-navy text-xs font-semibold px-3 py-2 rounded-xl shadow-lg border border-brand-border">
+    <div id="mp-chat-tooltip" class="${tooltipSeen ? "hidden" : "hidden sm:flex"} items-center whitespace-nowrap bg-white text-midnight-navy text-xs font-semibold px-3 py-2 rounded-xl shadow-lg border border-brand-border">
       <span>Have questions? Chat with our team</span>
     </div>
     <button 
       id="mp-chat-toggle-btn" 
-      class="bg-prime-blue hover:bg-harbor-blue text-white w-12 h-12 md:w-14 md:h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-105 relative group border-2 border-white cursor-pointer"
+      class="shrink-0 flex-none aspect-square bg-prime-blue hover:bg-harbor-blue text-white w-12 h-12 md:w-14 md:h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-105 relative group border-2 border-white cursor-pointer"
       title="Chat with us" aria-label="Open chat assistant"
     >
       <i class="fas fa-comment-dots text-xl md:text-2xl group-hover:scale-110 transition-transform" aria-hidden="true"></i>

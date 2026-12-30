@@ -107,7 +107,7 @@
 .scroll-to-top {
   position: fixed;
   bottom: 92px;
-  right: 18px;
+  right: 20px;
   z-index: 40;
   opacity: 0;
   visibility: hidden;
@@ -117,13 +117,14 @@
 /* Keep scroll-to-top cleanly above both mobile Book Now bar and floating chat button */
 @media (max-width: 767px) {
   body.has-mobile-bar .scroll-to-top {
-    bottom: 148px;
+    bottom: 140px;
   }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .scroll-to-top {
-    right: 28px;
+    right: 32px;
+    bottom: 92px;
   }
 }
 

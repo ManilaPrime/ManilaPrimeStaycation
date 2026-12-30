@@ -251,7 +251,7 @@ function renderHead({
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="/css/styles.css?v=3.1" />
+  <link rel="stylesheet" href="/css/styles.css?v=3.2" />
   <!-- Non-blocking Font Awesome -->
   <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" /></noscript>
@@ -794,7 +794,7 @@ function buildHomePage() {
     activeKey: "home",
     body,
     extraInline,
-    scripts: ["/js/firebase-app.js?v=4.0", "/js/units.js?v=4.0", "/js/ai-chat.js?v=4.0"],
+    scripts: ["/js/firebase-app.js?v=4.0", "/js/units.js?v=4.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -882,7 +882,7 @@ function buildUnitsPage() {
     head,
     activeKey: "units",
     body,
-    scripts: ["/js/firebase-app.js?v=4.0", "/js/units.js?v=4.0", "/js/ai-chat.js?v=4.0"],
+    scripts: ["/js/firebase-app.js?v=4.0", "/js/units.js?v=4.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1192,7 +1192,7 @@ function buildBookPage() {
     head,
     activeKey: "book",
     body,
-    scripts: ["/js/firebase-app.js?v=4.0", "/js/booking.js?v=4.0", "/js/ai-chat.js?v=4.0"],
+    scripts: ["/js/firebase-app.js?v=4.0", "/js/booking.js?v=4.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1526,7 +1526,7 @@ function buildGuidePage() {
     activeKey: "guide",
     body,
     extraInline,
-    scripts: ["/js/firebase-app.js?v=4.0", "/js/ai-chat.js?v=4.0"],
+    scripts: ["/js/firebase-app.js?v=4.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1647,7 +1647,7 @@ function buildVenuePage({
     head,
     activeKey: "guide",
     body,
-    scripts: ["/js/firebase-app.js?v=4.0", "/js/units.js?v=4.0", "/js/ai-chat.js?v=4.0"],
+    scripts: ["/js/firebase-app.js?v=4.0", "/js/units.js?v=4.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
