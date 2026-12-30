@@ -32,6 +32,22 @@
   height: auto;
 }
 
+/* Fluid percentage-based site container — balanced margins on every screen size */
+.container {
+  width: 92%;
+  max-width: 1680px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+@media (min-width: 1024px) {
+  .container {
+    width: 88%;
+  }
+}
+
 /* Coastal hero gradient surface matching studio-main */
 .bg-hero-mist {
   background: linear-gradient(135deg, #FFFFFF 0%, #EAF3FC 65%, #DCEBF9 100%);
