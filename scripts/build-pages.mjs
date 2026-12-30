@@ -251,7 +251,7 @@ function renderHead({
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="/css/styles.css?v=3.0" />
+  <link rel="stylesheet" href="/css/styles.css?v=3.1" />
   <!-- Non-blocking Font Awesome -->
   <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" /></noscript>
@@ -267,7 +267,7 @@ function renderNavbar(activeKey) {
 
   return `
   <header class="bg-white/90 backdrop-blur-md shadow-card border-b border-brand-border fixed top-0 inset-x-0 z-50 transition-all duration-200" id="navbar">
-    <div class="container mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-4">
+    <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 h-[68px] flex items-center justify-between gap-4">
       <a href="/" class="flex items-center shrink-0 rounded-md" aria-label="Manila Prime Staycation — Home">
         <img src="/brand/horizontal-color.svg" alt="Manila Prime Staycation" width="208" height="54" class="h-10 sm:h-11 w-auto" />
       </a>
@@ -303,7 +303,7 @@ function renderNavbar(activeKey) {
 function renderFooter() {
   return `
   <footer class="bg-midnight-navy text-white py-12 mt-auto">
-    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
           <a href="/" class="inline-block mb-4" aria-label="Manila Prime Staycation">
@@ -481,9 +481,9 @@ function buildHomePage() {
 
   const body = `
     <!-- Hero Section -->
-    <section class="relative py-12 md:py-20 bg-hero-mist border-b border-brand-border">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col md:flex-row items-center gap-10">
+    <section class="relative py-8 md:py-12 bg-hero-mist border-b border-brand-border">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
+        <div class="flex flex-col md:flex-row items-center gap-8 lg:gap-10">
           <div class="md:w-1/2">
             <span class="bg-morning-blue text-harbor-blue border border-brand-border px-3.5 py-1 rounded-full text-xs font-semibold mb-5 inline-flex items-center gap-1.5">
               <i class="fas fa-badge-check text-prime-blue" aria-hidden="true"></i>
@@ -510,23 +510,23 @@ function buildHomePage() {
             </div>
           </div>
 
-          <div class="md:w-1/2 w-full lg:max-w-[560px] lg:ml-auto">
+          <div class="md:w-1/2 w-full lg:max-w-[520px] lg:ml-auto">
             <div class="relative overflow-hidden rounded-2xl shadow-card-hover border border-brand-border bg-white" id="hero-carousel" role="region" aria-roledescription="carousel" aria-label="Shore Residences unit gallery">
               <div class="flex transition-transform duration-500 ease-in-out" id="carousel-track">
                 <div class="min-w-full">
-                  <img src="/images/bedroom.webp" alt="Cozy condo bedroom at Shore Residences Pasay near SM Mall of Asia" width="1000" height="750" loading="eager" fetchpriority="high" decoding="async" class="w-full aspect-[4/3] object-cover" />
+                  <img src="/images/bedroom.webp" alt="Cozy condo bedroom at Shore Residences Pasay near SM Mall of Asia" width="1000" height="750" loading="eager" fetchpriority="high" decoding="async" class="w-full aspect-[4/3] max-h-[390px] object-cover" />
                 </div>
                 <div class="min-w-full">
-                  <img src="/images/living_room.webp" alt="Modern living area at Manila Prime Staycation Shore Residences" width="1000" height="750" loading="lazy" decoding="async" class="w-full aspect-[4/3] object-cover" />
+                  <img src="/images/living_room.webp" alt="Modern living area at Manila Prime Staycation Shore Residences" width="1000" height="750" loading="lazy" decoding="async" class="w-full aspect-[4/3] max-h-[390px] object-cover" />
                 </div>
                 <div class="min-w-full">
-                  <img src="/images/aerial_view.webp" alt="Aerial view of Shore Residences resort swimming pool complex beside MOA" width="1000" height="750" loading="lazy" decoding="async" class="w-full aspect-[4/3] object-cover" />
+                  <img src="/images/aerial_view.webp" alt="Aerial view of Shore Residences resort swimming pool complex beside MOA" width="1000" height="750" loading="lazy" decoding="async" class="w-full aspect-[4/3] max-h-[390px] object-cover" />
                 </div>
                 <div class="min-w-full">
-                  <img src="/images/kitchen.webp" alt="Condo kitchenette equipped for staycations near Mall of Asia" width="1000" height="750" loading="lazy" decoding="async" class="w-full aspect-[4/3] object-cover" />
+                  <img src="/images/kitchen.webp" alt="Condo kitchenette equipped for staycations near Mall of Asia" width="1000" height="750" loading="lazy" decoding="async" class="w-full aspect-[4/3] max-h-[390px] object-cover" />
                 </div>
                 <div class="min-w-full">
-                  <img src="/images/table.webp" alt="Dining nook inside Manila Prime Staycation suite in Pasay City" width="1000" height="750" loading="lazy" decoding="async" class="w-full aspect-[4/3] object-cover" />
+                  <img src="/images/table.webp" alt="Dining nook inside Manila Prime Staycation suite in Pasay City" width="1000" height="750" loading="lazy" decoding="async" class="w-full aspect-[4/3] max-h-[390px] object-cover" />
                 </div>
               </div>
               <button type="button" id="carousel-prev" aria-label="Previous photo" class="absolute left-3 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-midnight-navy w-9 h-9 rounded-full flex items-center justify-center shadow-card cursor-pointer">
@@ -553,7 +553,7 @@ function buildHomePage() {
         </div>
 
         <!-- Compact Quick Date Picker -> redirects to /book?checkin=...&checkout=...&adults=... -->
-        <form id="quick-search-form" action="/book" method="get" class="mt-10 card-surface rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <form id="quick-search-form" action="/book" method="get" class="mt-7 card-surface rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <div class="lg:col-span-4">
             <label for="qs-checkin" class="block text-xs font-semibold uppercase tracking-wider text-brand-ink-secondary mb-1.5">Check-in</label>
             <input id="qs-checkin" name="checkin" type="date" class="w-full h-11 rounded-xl border border-brand-input-border focus:border-prime-blue px-3 text-sm text-midnight-navy bg-white" />
@@ -584,7 +584,7 @@ function buildHomePage() {
 
     <!-- 4 Authentic Highlights -->
     <section class="py-12 bg-white border-b border-brand-border">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           <div class="feature-card bg-mist rounded-2xl p-5 text-center border border-brand-border">
             <div class="bg-morning-blue w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3">
@@ -620,7 +620,7 @@ function buildHomePage() {
 
     <!-- Featured Units Preview (Limit 3 -> /units for all) -->
     <section class="py-14 bg-mist">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Featured Suites</span>
@@ -653,7 +653,7 @@ function buildHomePage() {
 
     <!-- Venue Guides Internal Link Strip -->
     <section class="py-12 bg-white border-y border-brand-border">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         <div class="text-center mb-8">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Plan Your Trip</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy">Where Are You Heading in Pasay?</h2>
@@ -678,7 +678,7 @@ function buildHomePage() {
 
     <!-- Final CTA + Facebook Banner -->
     <section class="py-12 bg-mist">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 space-y-5">
         <div class="rounded-2xl prime-gradient text-white p-7 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-card-hover">
           <div class="text-center md:text-left">
             <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Ready for Your MOA Staycation?</h2>
@@ -818,7 +818,7 @@ function buildUnitsPage() {
 
   const body = `
     <section class="py-10 bg-hero-mist border-b border-brand-border">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-2xl">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 text-center max-w-2xl">
         <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-2">Available Condos</span>
         <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-midnight-navy mb-3">Our Units at Shore Residences</h1>
         <p class="text-sm sm:text-base text-brand-ink-secondary">
@@ -828,7 +828,7 @@ function buildUnitsPage() {
     </section>
 
     <section class="py-12 bg-mist">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 border-b border-brand-border pb-4">
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" class="tower-filter-btn px-4 py-2 rounded-full text-xs font-bold transition-all bg-midnight-navy text-white shadow-sm whitespace-nowrap cursor-pointer" data-filter="all">
@@ -906,7 +906,7 @@ function buildBookPage() {
 
   const body = `
     <section id="booking" class="py-10 sm:py-14 bg-mist">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         <div class="text-center mb-8 max-w-2xl mx-auto">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-2">Direct Reservation</span>
           <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-midnight-navy mb-3">Reserve Your Stay</h1>
@@ -1253,7 +1253,7 @@ function buildGuidePage() {
 
   const body = `
     <section class="py-10 bg-hero-mist border-b border-brand-border">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-2xl">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 text-center max-w-2xl">
         <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-2">Guest Information</span>
         <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-midnight-navy mb-3">Shore Residences Stay Guide</h1>
         <p class="text-sm sm:text-base text-brand-ink-secondary mb-6">
@@ -1271,7 +1271,7 @@ function buildGuidePage() {
 
     <!-- Amenities -->
     <section id="amenities" class="py-14 bg-white scroll-mt-20">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         <div class="text-center mb-10">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Inside &amp; Around the Suite</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">Amenities &amp; Highlights</h2>
@@ -1324,7 +1324,7 @@ function buildGuidePage() {
 
     <!-- Location & Distance Matrix -->
     <section id="location" class="py-14 bg-mist border-y border-brand-border scroll-mt-20">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 max-w-4xl">
         <div class="text-center mb-10">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Prime Pasay Address</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">Location &amp; Nearby Landmarks</h2>
@@ -1363,7 +1363,7 @@ function buildGuidePage() {
 
     <!-- House Rules -->
     <section id="rules" class="py-14 bg-white scroll-mt-20">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 max-w-4xl">
         <div class="text-center mb-8">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Please Read</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">House Rules &amp; Policies</h2>
@@ -1412,14 +1412,14 @@ function buildGuidePage() {
 
     <!-- Visible FAQ Accordion -->
     <section id="faq" class="py-14 bg-mist border-y border-brand-border scroll-mt-20">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         ${renderFaqAccordion(faqs, "Frequently Asked Questions")}
       </div>
     </section>
 
     <!-- Contact Section -->
     <section id="contact" class="py-14 bg-white scroll-mt-20">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 max-w-4xl">
         <div class="text-center mb-10">
           <span class="text-xs font-bold text-prime-blue uppercase tracking-widest block mb-1">Need Help?</span>
           <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-midnight-navy mb-3 relative inline-block prime-border pb-3">Contact Us</h2>
@@ -1564,7 +1564,7 @@ function buildVenuePage({
 
   const body = `
     <section class="py-10 sm:py-14 bg-hero-mist border-b border-brand-border">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         <nav aria-label="Breadcrumb" class="text-xs text-brand-ink-secondary mb-5 flex items-center gap-2">
           <a href="/" class="hover:text-midnight-navy">Home</a>
           <span>/</span>
@@ -1588,7 +1588,7 @@ function buildVenuePage({
     </section>
 
     <section class="py-12 bg-white">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-12">
           ${highlights
             .map(
@@ -1637,7 +1637,7 @@ function buildVenuePage({
     </section>
 
     <section class="py-12 bg-mist border-t border-brand-border">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         ${renderFaqAccordion(faqs, "Quick Answers")}
       </div>
     </section>

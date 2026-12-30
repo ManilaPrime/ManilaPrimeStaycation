@@ -18,17 +18,18 @@ module.exports = {
     container: {
       center: true,
       padding: {
-        DEFAULT: "1rem",
+        DEFAULT: "1.25rem",
         sm: "1.5rem",
-        lg: "2rem",
-        xl: "2.5rem",
+        md: "2rem",
+        lg: "2.5rem",
+        xl: "3rem",
       },
       screens: {
         sm: "640px",
         md: "768px",
         lg: "1024px",
-        xl: "1280px",
-        "2xl": "1280px",
+        xl: "1200px",
+        "2xl": "1200px",
       },
     },
     extend: {
@@ -43,7 +44,7 @@ module.exports = {
         "brand-input-border": "#9FB6CE",
         "brand-ink-secondary": "#50647D",
 
-        // Clean semantic aliases (prevents any legacy yellow/charcoal token leak)
+        // Clean semantic aliases
         charcoal: {
           light: "#50647D",
           DEFAULT: "#142E4B",
