@@ -97,6 +97,30 @@ export async function getUnitsCatalog(forceRefresh = false) {
   }
 
   const runner = (async () => {
+    // 1. Try public sanitized Cloud Functions catalog first (works even with locked Firestore rules)
+    try {
+      const apiRes = await fetch(`${API_BASE_URL}/seo/catalog`, {
+        headers: { Accept: "application/json" },
+      });
+      if (apiRes.ok) {
+        const payload = await apiRes.json();
+        if (Array.isArray(payload?.units) && payload.units.length > 0) {
+          const normalized = payload.units.map(u => ({
+            ...u,
+            websitePrice: u.websiteRate ?? u.websitePrice,
+            rate: u.websiteRate ?? u.rate,
+            seoSlug: u.slug ?? u.seoSlug,
+          }));
+          localStorage.setItem(CACHE_KEYS.UNITS, JSON.stringify(normalized));
+          localStorage.setItem(CACHE_KEYS.UNITS_TIME, Date.now().toString());
+          return normalized;
+        }
+      }
+    } catch (apiErr) {
+      console.warn("Public /seo/catalog unreachable, trying Firestore fallback:", apiErr);
+    }
+
+    // 2. Fallback: direct Firestore query
     await ensureVisitorAuth();
 
     try {
@@ -130,18 +154,45 @@ export async function getUnitsCatalog(forceRefresh = false) {
 }
 
 /**
+ * Returns today's date in Asia/Manila (UTC+8) as YYYY-MM-DD
+ */
+export function getManilaTodayStr() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+}
+
+const INACTIVE_STATUSES = new Set(["cancelled", "canceled", "rejected", "declined", "expired", "void"]);
+
+/**
  * Get active bookings for a unit (from both direct 'bookings' and 'externalBookings')
- * Only loads future/current bookings (checkoutDate >= today) to minimize Firestore reads
+ * Prefers the live zero-PII backend endpoint GET /availability/:unitId (works even with locked Firestore rules),
+ * falling back to direct Firestore only if the API is unreachable.
  */
 export async function getUnitAvailability(unitId) {
   if (!unitId) return [];
+
+  // 1. Live zero-PII Cloud Functions endpoint (no-store = always real-time)
+  try {
+    const res = await fetch(`${API_BASE_URL}/availability/${encodeURIComponent(unitId)}`, {
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.ranges)) {
+        return data.ranges;
+      }
+    }
+  } catch (apiErr) {
+    console.warn(`Live /availability/${unitId} unreachable, trying Firestore fallback:`, apiErr);
+  }
+
+  // 2. Fallback: direct Firestore query (only works when rules permit visitor reads)
   await ensureVisitorAuth();
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = getManilaTodayStr();
   const occupiedRanges = [];
 
   try {
-    // 1. Direct bookings
     const bookingsRef = collection(db, "bookings");
     const qDirect = query(
       bookingsRef,
@@ -151,11 +202,12 @@ export async function getUnitAvailability(unitId) {
     const directSnap = await getDocs(qDirect);
     directSnap.forEach(docSnap => {
       const b = docSnap.data();
-      if (b.status !== "cancelled" && b.checkinDate && b.checkoutDate) {
-        const isBlocked = b.status === "blocked" || b.bookingType === "blocked";
+      const st = String(b.status || "").trim().toLowerCase();
+      if (!INACTIVE_STATUSES.has(st) && b.checkinDate && b.checkoutDate) {
+        const isBlocked = st === "blocked" || String(b.bookingType || "").toLowerCase() === "blocked";
         occupiedRanges.push({
-          start: b.checkinDate,
-          end: b.checkoutDate,
+          start: String(b.checkinDate).split("T")[0],
+          end: String(b.checkoutDate).split("T")[0],
           source: isBlocked ? "blocked" : (b.source || "direct"),
           status: b.status || "confirmed",
           bookingType: b.bookingType || "booking"
@@ -163,7 +215,6 @@ export async function getUnitAvailability(unitId) {
       }
     });
 
-    // 2. External bookings (Airbnb / Booking.com synced events)
     const extRef = collection(db, "externalBookings");
     const qExt = query(
       extRef,
@@ -173,10 +224,11 @@ export async function getUnitAvailability(unitId) {
     const extSnap = await getDocs(qExt);
     extSnap.forEach(docSnap => {
       const b = docSnap.data();
-      if (b.status !== "cancelled" && b.checkinDate && b.checkoutDate) {
+      const st = String(b.status || "").trim().toLowerCase();
+      if (!INACTIVE_STATUSES.has(st) && b.checkinDate && b.checkoutDate) {
         occupiedRanges.push({
-          start: b.checkinDate,
-          end: b.checkoutDate,
+          start: String(b.checkinDate).split("T")[0],
+          end: String(b.checkoutDate).split("T")[0],
           source: b.platform || "external",
           status: "confirmed"
         });
@@ -193,15 +245,16 @@ export async function getUnitAvailability(unitId) {
  * Check if selected dates overlap with existing bookings (Double-Booking Prevention)
  */
 export function checkDateConflict(checkinDate, checkoutDate, occupiedRanges) {
-  const reqStart = new Date(checkinDate);
-  const reqEnd = new Date(checkoutDate);
+  const reqStart = String(checkinDate || "").split("T")[0];
+  const reqEnd = String(checkoutDate || "").split("T")[0];
+  if (!reqStart || !reqEnd) return { conflict: false };
 
-  for (const range of occupiedRanges) {
-    const bookedStart = new Date(range.start);
-    const bookedEnd = new Date(range.end);
+  for (const range of occupiedRanges || []) {
+    const bookedStart = String(range?.start || "").split("T")[0];
+    const bookedEnd = String(range?.end || "").split("T")[0];
 
-    // Overlap condition: start < bookedEnd AND end > bookedStart
-    if (reqStart < bookedEnd && reqEnd > bookedStart) {
+    // Overlap condition: start < bookedEnd AND end > bookedStart (pure YYYY-MM-DD comparison, zero TZ drift)
+    if (bookedStart && bookedEnd && reqStart < bookedEnd && reqEnd > bookedStart) {
       return {
         conflict: true,
         conflictingRange: range

@@ -186,12 +186,12 @@
           <div class="md:w-1/2">
             <span class="bg-morning-blue text-harbor-blue border border-brand-border px-3.5 py-1 rounded-full text-xs font-semibold mb-5 inline-flex items-center gap-1.5">
               <i class="fas fa-badge-check text-prime-blue" aria-hidden="true"></i>
-              Direct Booking • Zero Service Fees
+              <span data-site="hero-badge">Direct Booking • Zero Service Fees</span>
             </span>
-            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-midnight-navy leading-tight mb-5">
+            <h1 data-site="hero-headline" class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-midnight-navy leading-tight mb-5">
               Cozy Condo Staycations at Shore Residences
             </h1>
-            <p class="text-base sm:text-lg text-brand-ink-secondary mb-6 leading-relaxed">
+            <p data-site="hero-subtitle" class="text-base sm:text-lg text-brand-ink-secondary mb-6 leading-relaxed">
               Fully furnished suites beside <strong class="text-midnight-navy">SM Mall of Asia</strong> &amp; <strong class="text-midnight-navy">MOA Arena</strong> with resort pools, fast WiFi, Netflix, and a kitchenette — booked directly at better rates.
             </p>
             <div class="flex flex-wrap gap-2.5 mb-7 text-xs font-semibold text-harbor-blue">
@@ -494,15 +494,15 @@
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-phone text-morning-blue shrink-0" aria-hidden="true"></i>
-              <a href="tel:+639850600545" class="hover:text-white transition-colors">09850600545</a>
+              <a href="tel:+639850600545" data-site="phone" class="hover:text-white transition-colors">09850600545</a>
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-envelope text-morning-blue shrink-0" aria-hidden="true"></i>
-              <a href="mailto:primestaycation24@gmail.com" class="hover:text-white transition-colors break-all">primestaycation24@gmail.com</a>
+              <a href="mailto:primestaycation24@gmail.com" data-site="email" class="hover:text-white transition-colors break-all">primestaycation24@gmail.com</a>
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-clock text-morning-blue shrink-0" aria-hidden="true"></i>
-              <span>Check-in: 2:00 PM | Check-out: 12:00 PM</span>
+              <span>Check-in: <span data-site="checkin">2:00 PM</span> | Check-out: <span data-site="checkout">12:00 PM</span></span>
             </li>
           </ul>
         </div>
@@ -640,8 +640,9 @@
     })();
   
   </script>
-  <script type="module" src="/js/firebase-app.js?v=4.0"></script>
+  <script type="module" src="/js/firebase-app.js?v=4.1"></script>
   <script type="module" src="/js/units.js?v=4.0"></script>
+  <script type="module" src="/js/site-content.js?v=1.0"></script>
   <script type="module" src="/js/ai-chat.js?v=4.1"></script>
 </body>
 </html>

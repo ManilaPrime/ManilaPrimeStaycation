@@ -4,6 +4,7 @@
 import { 
   getUnitsCatalog, 
   getUnitAvailability, 
+  getManilaTodayStr,
   checkDateConflict, 
   submitWebsiteBooking, 
   submitPaymentProof,
@@ -337,6 +338,41 @@ export async function initBookingSection() {
   // Calendar month buttons
   const prevBtn = document.getElementById("cal-prev-month");
   const nextBtn = document.getElementById("cal-next-month");
+  const refreshBtn = document.getElementById("cal-refresh-btn");
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", async () => {
+      if (!selectedUnit) return;
+      const icon = document.getElementById("cal-refresh-icon");
+      refreshBtn.disabled = true;
+      icon?.classList.add("fa-spin");
+      try {
+        occupiedDates = await getUnitAvailability(selectedUnit.id);
+        // Clear selection if a chosen date became booked during refresh
+        if (checkInDate && checkOutDate) {
+          const conflict = checkDateConflict(checkInDate, checkOutDate, occupiedDates);
+          if (conflict.conflict) {
+            checkInDate = null;
+            checkOutDate = null;
+            selectedDates = [];
+            showInlineError(
+              "booking-error-summary",
+              "booking-error-text",
+              "One or more of your selected dates were just booked. Please pick new available dates."
+            );
+          }
+        }
+        renderCalendar();
+        updatePriceBreakdown();
+        updateCalLastSyncedLabel();
+        notifyToast("Live availability refreshed!", "success");
+      } catch (err) {
+        notifyToast("Could not refresh availability right now.", "error");
+      } finally {
+        refreshBtn.disabled = false;
+        icon?.classList.remove("fa-spin");
+      }
+    });
+  }
   if (prevBtn) {
     prevBtn.addEventListener("click", () => {
       calendarMonth--;
@@ -512,6 +548,21 @@ function renderRecipientPaymentChannel() {
   }
 }
 
+function updateCalLastSyncedLabel() {
+  const el = document.getElementById("cal-last-synced");
+  if (!el) return;
+  try {
+    const t = new Intl.DateTimeFormat("en-PH", {
+      timeZone: "Asia/Manila",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(new Date());
+    el.textContent = `Updated ${t} PHT`;
+  } catch {
+    el.textContent = "Live dates loaded";
+  }
+}
+
 async function onUnitChanged(unit, preloadedRanges = null) {
   selectedUnit = unit;
   checkInDate = null;
@@ -532,6 +583,7 @@ async function onUnitChanged(unit, preloadedRanges = null) {
     showCalendarLoading(false);
   }
 
+  updateCalLastSyncedLabel();
   renderCalendar();
   updatePriceBreakdown();
 }
@@ -553,7 +605,7 @@ export function renderCalendar() {
 
   const firstDayIndex = new Date(calendarYear, calendarMonth, 1).getDay();
   const totalDaysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = getManilaTodayStr();
 
   // Empty slots before 1st of the month
   for (let i = 0; i < firstDayIndex; i++) {
@@ -597,8 +649,8 @@ export function renderCalendar() {
       dayBtn.title = "Already booked / unavailable";
       dayBtn.innerHTML = `<span>${day}</span><span class="text-[9px] text-red-500 font-bold uppercase tracking-tighter">Booked</span>`;
     } else if (isCheckIn || isCheckOut) {
-      dayBtn.className = baseClass + "bg-midnight-navy text-prime-blue shadow-md scale-105 z-10 font-bold";
-      dayBtn.innerHTML = `<span>${day}</span><span class="text-[9px] text-morning-blue">${isCheckIn ? "Check-in" : "Check-out"}</span>`;
+      dayBtn.className = baseClass + "bg-midnight-navy text-white shadow-md scale-105 z-10 font-bold";
+      dayBtn.innerHTML = `<span>${day}</span><span class="text-[9px] text-morning-blue font-semibold">${isCheckIn ? "IN" : "OUT"}</span>`;
     } else if (isSelected) {
       dayBtn.className = baseClass + "bg-morning-blue text-harbor-blue font-bold border border-prime-blue/40";
     } else {
@@ -611,12 +663,12 @@ export function renderCalendar() {
 }
 
 function getMatchedOccupiedRange(dateStr) {
-  const current = new Date(dateStr);
+  const clean = String(dateStr || "").split("T")[0];
   return occupiedDates.find(range => {
-    const start = new Date(range.start);
-    const end = new Date(range.end);
-    // Guest leaves on end date morning, so start <= current < end is blocked
-    return current >= start && current < end;
+    const start = String(range.start || "").split("T")[0];
+    const end = String(range.end || "").split("T")[0];
+    // Guest leaves on end date morning, so start <= current < end is blocked (pure YYYY-MM-DD comparison, zero TZ bugs)
+    return start && end && clean >= start && clean < end;
   }) || null;
 }
 
@@ -645,13 +697,13 @@ function handleDateClick(dateStr) {
 
     checkOutDate = dateStr;
 
-    // Fill all dates between checkIn and checkOut
+    // Fill all dates between checkIn and checkOut using pure UTC math (prevents DST/TZ off-by-one bugs)
     selectedDates = [];
-    let cur = new Date(checkInDate);
-    const end = new Date(checkOutDate);
+    let cur = new Date(`${checkInDate}T00:00:00Z`);
+    const end = new Date(`${checkOutDate}T00:00:00Z`);
     while (cur <= end) {
       selectedDates.push(cur.toISOString().split("T")[0]);
-      cur.setDate(cur.getDate() + 1);
+      cur.setUTCDate(cur.getUTCDate() + 1);
     }
   } else {
     // Reset selection to clicked date

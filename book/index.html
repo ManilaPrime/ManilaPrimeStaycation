@@ -197,8 +197,17 @@
                   <div>
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                       <div>
-                        <span class="block text-xs font-bold text-midnight-navy uppercase tracking-wider">2. Select Dates</span>
-                        <span class="text-xs text-brand-ink-secondary">Click Check-in, then Check-out</span>
+                        <div class="flex items-center gap-2">
+                          <span class="block text-xs font-bold text-midnight-navy uppercase tracking-wider">2. Select Dates</span>
+                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live
+                          </span>
+                          <button type="button" id="cal-refresh-btn" title="Refresh live calendar availability" aria-label="Refresh live calendar availability" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-brand-border bg-white hover:bg-morning-blue text-[10px] font-semibold text-harbor-blue transition-colors cursor-pointer">
+                            <i id="cal-refresh-icon" class="fas fa-rotate-right text-[9px]" aria-hidden="true"></i>
+                            <span>Refresh</span>
+                          </button>
+                        </div>
+                        <span class="text-xs text-brand-ink-secondary">Click Check-in, then Check-out · <span id="cal-last-synced" class="text-midnight-navy/70">Checking live dates...</span></span>
                       </div>
                       <div class="flex items-center justify-between sm:justify-end gap-2">
                         <button type="button" id="cal-prev-month" aria-label="Previous month" class="w-8 h-8 rounded-full border border-brand-border hover:border-prime-blue hover:bg-morning-blue flex items-center justify-center text-xs text-midnight-navy cursor-pointer">
@@ -347,7 +356,7 @@
                 </div>
                 <div class="pt-2 border-t border-brand-border">
                   <span class="text-brand-ink-secondary block">Security Deposit:</span>
-                  <span class="text-midnight-navy font-medium">₱1,000 refundable security deposit payable upon check-in.</span>
+                  <span data-site="deposit-note" class="text-midnight-navy font-medium">₱1,000 refundable security deposit payable upon check-in.</span>
                 </div>
               </div>
             </div>
@@ -455,15 +464,15 @@
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-phone text-morning-blue shrink-0" aria-hidden="true"></i>
-              <a href="tel:+639850600545" class="hover:text-white transition-colors">09850600545</a>
+              <a href="tel:+639850600545" data-site="phone" class="hover:text-white transition-colors">09850600545</a>
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-envelope text-morning-blue shrink-0" aria-hidden="true"></i>
-              <a href="mailto:primestaycation24@gmail.com" class="hover:text-white transition-colors break-all">primestaycation24@gmail.com</a>
+              <a href="mailto:primestaycation24@gmail.com" data-site="email" class="hover:text-white transition-colors break-all">primestaycation24@gmail.com</a>
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-clock text-morning-blue shrink-0" aria-hidden="true"></i>
-              <span>Check-in: 2:00 PM | Check-out: 12:00 PM</span>
+              <span>Check-in: <span data-site="checkin">2:00 PM</span> | Check-out: <span data-site="checkout">12:00 PM</span></span>
             </li>
           </ul>
         </div>
@@ -519,8 +528,9 @@
     })();
     
   </script>
-  <script type="module" src="/js/firebase-app.js?v=4.0"></script>
-  <script type="module" src="/js/booking.js?v=4.0"></script>
+  <script type="module" src="/js/firebase-app.js?v=4.1"></script>
+  <script type="module" src="/js/booking.js?v=4.1"></script>
+  <script type="module" src="/js/site-content.js?v=1.0"></script>
   <script type="module" src="/js/ai-chat.js?v=4.1"></script>
 </body>
 </html>

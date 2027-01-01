@@ -306,6 +306,11 @@
           <span class="truncate">Money Audit Log</span>
         </button>
 
+        <button type="button" class="nav-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 border-l-2 border-transparent transition-colors" data-tab="tab-content">
+          <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Site Content &amp; FAQs</span>
+        </button>
+
         <button type="button" class="nav-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 border-l-2 border-transparent transition-colors" data-tab="tab-settings">
           <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
           <span class="truncate">Payment QR Settings</span>
@@ -609,14 +614,20 @@
                 </h3>
                 <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">All units across the month. Click any booking bar to inspect details &amp; proofs.</p>
               </div>
-              <div class="flex items-center gap-2">
-                <button type="button" id="matrix-prev-month-btn" class="h-8 w-8 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center justify-center cursor-pointer" aria-label="Previous month">
-                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="calendar-tab-sync-btn" class="h-8 px-3 rounded-lg bg-prime-blue hover:bg-harbor-blue text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="calendar-tab-sync-icon"></i>
+                  <span>Sync All Airbnb &amp; Booking.com</span>
                 </button>
-                <span id="matrix-month-label" class="text-xs font-semibold min-w-[120px] text-center text-zinc-900 dark:text-zinc-50">—</span>
-                <button type="button" id="matrix-next-month-btn" class="h-8 w-8 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center justify-center cursor-pointer" aria-label="Next month">
-                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                </button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="matrix-prev-month-btn" class="h-8 w-8 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center justify-center cursor-pointer" aria-label="Previous month">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <span id="matrix-month-label" class="text-xs font-semibold min-w-[120px] text-center text-zinc-900 dark:text-zinc-50">—</span>
+                  <button type="button" id="matrix-next-month-btn" class="h-8 w-8 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center justify-center cursor-pointer" aria-label="Next month">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-[10px] font-medium text-zinc-600 dark:text-zinc-400">
@@ -627,6 +638,21 @@
               <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-zinc-500"></span>Blocked</span>
             </div>
             <div id="admin-matrix-container" class="overflow-x-auto border border-zinc-200 dark:border-zinc-800 rounded-lg"></div>
+          </div>
+
+          <!-- Per-Unit iCal Sync Health -->
+          <div class="bg-white dark:bg-[#18181B] p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+                  <i data-lucide="radio" class="w-4 h-4 text-emerald-500"></i>
+                  <span>Live iCal Sync Status</span>
+                </h3>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Checks Airbnb &amp; Booking.com iCal links and last successful sync time per unit.</p>
+              </div>
+              <span id="calendar-sync-summary-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">Loading units...</span>
+            </div>
+            <div id="calendar-sync-status-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -775,6 +801,126 @@
           </div>
         </section>
 
+        <!-- ================= TAB 5B: SITE CONTENT & FAQS ================= -->
+        <section id="tab-content" class="tab-content hidden max-w-4xl space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-50">Website Content &amp; FAQs</h2>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400">Update announcement banner, homepage copy, contact info, and FAQs live without touching code.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="sc-last-saved" class="text-[11px] text-zinc-500 dark:text-zinc-400"></span>
+              <button type="button" id="sc-clear-cache-btn" class="h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="trash" class="w-3.5 h-3.5"></i> Clear Browser Cache
+              </button>
+              <button type="button" id="sc-save-btn" class="h-8 px-4 rounded-lg bg-prime-blue hover:bg-harbor-blue text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i> Save All Changes
+              </button>
+            </div>
+          </div>
+
+          <!-- Announcement Banner -->
+          <div class="bg-white dark:bg-[#18181B] p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Announcement Banner</h3>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">Optional top promo or notice bar shown across public website pages.</p>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-zinc-800 dark:text-zinc-200 cursor-pointer">
+                <input type="checkbox" id="sc-banner-enabled" class="rounded border-zinc-300 dark:border-zinc-700 accent-prime-blue w-4 h-4" />
+                <span>Show Banner</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="sm:col-span-2">
+                <label for="sc-banner-text" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Banner Message</label>
+                <input type="text" id="sc-banner-text" maxlength="220" placeholder="e.g. Weekend MOA Concert Promo: Book direct & save ₱400/night!" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+              </div>
+              <div>
+                <label for="sc-banner-cta-label" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Button Label (Optional)</label>
+                <input type="text" id="sc-banner-cta-label" maxlength="40" placeholder="Book Now" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+              </div>
+              <div>
+                <label for="sc-banner-cta-url" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Button Link</label>
+                <input type="text" id="sc-banner-cta-url" maxlength="200" placeholder="/book" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 font-mono text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+              </div>
+            </div>
+            <div id="sc-banner-preview" class="hidden rounded-lg bg-prime-blue text-white px-4 py-2 text-xs font-medium flex items-center justify-center gap-3">
+              <span id="sc-banner-preview-text"></span>
+              <span id="sc-banner-preview-cta" class="hidden underline font-semibold"></span>
+            </div>
+          </div>
+
+          <!-- Homepage Hero Copy -->
+          <div class="bg-white dark:bg-[#18181B] p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3 text-xs">
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Homepage Hero Copy</h3>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400">Leave blank to keep the default built-in copy.</p>
+            </div>
+            <div>
+              <label for="sc-hero-badge" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Top Badge Text</label>
+              <input type="text" id="sc-hero-badge" maxlength="80" placeholder="Direct Booking • Zero Service Fees" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+            </div>
+            <div>
+              <label for="sc-hero-headline" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Main Headline</label>
+              <input type="text" id="sc-hero-headline" maxlength="120" placeholder="Cozy Condo Staycations at Shore Residences" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+            </div>
+            <div>
+              <label for="sc-hero-subtitle" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Subtitle</label>
+              <textarea id="sc-hero-subtitle" rows="2" maxlength="320" placeholder="Fully furnished suites beside SM Mall of Asia & MOA Arena with resort pools, fast WiFi, Netflix, and a kitchenette — booked directly at better rates." class="w-full bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg p-3 text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40"></textarea>
+            </div>
+          </div>
+
+          <!-- Contact & Check-in Info -->
+          <div class="bg-white dark:bg-[#18181B] p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3 text-xs">
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Contact &amp; Stay Details</h3>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400">Displayed in the website footer, Contact section, and Booking confirmation.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="sc-contact-phone" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Phone / WhatsApp Number</label>
+                <input type="text" id="sc-contact-phone" maxlength="40" placeholder="09850600545" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 font-mono text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+              </div>
+              <div>
+                <label for="sc-contact-email" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Support Email</label>
+                <input type="email" id="sc-contact-email" maxlength="120" placeholder="primestaycation24@gmail.com" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+              </div>
+              <div>
+                <label for="sc-contact-checkin" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Check-in Time Label</label>
+                <input type="text" id="sc-contact-checkin" maxlength="40" placeholder="2:00 PM" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+              </div>
+              <div>
+                <label for="sc-contact-checkout" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Check-out Time Label</label>
+                <input type="text" id="sc-contact-checkout" maxlength="40" placeholder="12:00 PM" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="sc-contact-deposit" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Security Deposit Note</label>
+                <input type="text" id="sc-contact-deposit" maxlength="160" placeholder="₱1,000 refundable security deposit payable upon check-in." class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Website FAQs Editor -->
+          <div class="bg-white dark:bg-[#18181B] p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Website FAQs (/guide#faq)</h3>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">Add, edit, reorder, or remove FAQ answers shown on the Stay Guide page.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="sc-load-default-faqs-btn" class="h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-xs font-medium cursor-pointer">
+                  Load Default FAQs
+                </button>
+                <button type="button" id="sc-add-faq-btn" class="h-8 px-3 rounded-lg bg-prime-blue hover:bg-harbor-blue text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add FAQ
+                </button>
+              </div>
+            </div>
+            <div id="sc-faqs-list" class="space-y-3 text-xs"></div>
+          </div>
+        </section>
+
         <!-- ================= TAB 5: PAYMENT QR SETTINGS ================= -->
         <section id="tab-settings" class="tab-content hidden max-w-3xl bg-white dark:bg-[#18181B] p-6 rounded-xl border border-zinc-200 dark:border-zinc-800">
           <div class="flex items-start justify-between gap-3 flex-wrap mb-5">
@@ -900,31 +1046,49 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="form-unit-airbnb-ical" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Airbnb iCal Export URL</label>
-            <input type="url" id="form-unit-airbnb-ical" placeholder="https://www.airbnb.com/calendar/ical/..." class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs font-mono text-zinc-900 dark:text-zinc-100 outline-none" />
+            <input type="url" id="form-unit-airbnb-ical" placeholder="https://www.airbnb.com/calendar/ical/..." class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs font-mono text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
           </div>
           <div>
-            <label for="form-unit-status" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Status</label>
+            <label for="form-unit-bookingcom-ical" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Booking.com iCal Export URL</label>
+            <input type="url" id="form-unit-bookingcom-ical" placeholder="https://admin.booking.com/hotel/hoteladmin/ical.html?..." class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs font-mono text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="form-unit-status" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Listing Status</label>
             <select id="form-unit-status" class="w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs text-zinc-900 dark:text-zinc-100 outline-none">
               <option value="available">Available (Active on website)</option>
               <option value="maintenance">Under Maintenance</option>
               <option value="inactive">Inactive / Hidden</option>
             </select>
           </div>
+          <div class="flex items-end pb-1">
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Both Airbnb and Booking.com iCal URLs are preserved safely when saving unit details.</p>
+          </div>
         </div>
 
-        <div class="border-t border-zinc-200 dark:border-zinc-800 pt-4">
-          <div class="flex items-center justify-between mb-2">
+        <div class="border-t border-zinc-200 dark:border-zinc-800 pt-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="block font-semibold text-zinc-900 dark:text-zinc-100">Unit Images (Auto WebP Compressed)</span>
-              <span class="text-[11px] text-zinc-500 dark:text-zinc-400">Compressed automatically to ~120KB WebP on your device.</span>
+              <span class="block font-semibold text-zinc-900 dark:text-zinc-100">Unit Photos (Auto WebP Compressed)</span>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400">Upload, replace any photo in-place, reorder with arrows, or add by URL.</span>
             </div>
-            <label class="h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-[#111113] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-medium cursor-pointer transition-colors inline-flex items-center gap-1.5">
+            <label class="h-8 px-3 rounded-lg bg-prime-blue hover:bg-harbor-blue text-white font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Photos
               <input type="file" id="form-image-uploader" multiple accept="image/*" class="hidden" />
             </label>
+            <input type="file" id="form-image-replacer" accept="image/*" class="hidden" />
           </div>
 
-          <div id="unit-images-gallery" class="grid grid-cols-3 sm:grid-cols-5 gap-3 p-3 bg-mist dark:bg-[#0A1624] rounded-xl min-h-[96px] border border-dashed border-zinc-300 dark:border-zinc-700">
+          <div class="flex items-center gap-2">
+            <input type="url" id="form-image-url-input" placeholder="Paste image URL (https://...) to add without re-uploading" class="flex-1 h-8 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-xs text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" />
+            <button type="button" id="form-add-image-url-btn" class="h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-[#111113] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-medium text-xs shrink-0 cursor-pointer">
+              + Add URL
+            </button>
+          </div>
+
+          <div id="unit-images-gallery" class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-mist dark:bg-[#0A1624] rounded-xl min-h-[110px] border border-dashed border-zinc-300 dark:border-zinc-700">
             <!-- Populated dynamically -->
           </div>
         </div>
@@ -1193,6 +1357,6 @@
     <span id="toast-text">Success message</span>
   </div>
 
-  <script type="module" src="/admin/admin.js?v=4.0"></script>
+  <script type="module" src="/admin/admin.js?v=4.1"></script>
 </body>
 </html>

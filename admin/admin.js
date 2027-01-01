@@ -67,9 +67,13 @@ let activeProofIndex = 0;
 let proofZoom = 1;
 let proofRotation = 0;
 
-// Temporary gallery images for the unit modal currently being edited
+// Temporary gallery images & preserved calendar links for the unit modal currently being edited
 let modalUnitImages = [];
 let modalCoverImage = "";
+let editingUnitExistingCalendars = {};
+let replaceImageIndex = -1;
+let siteContentFaqs = [];
+let siteContentLoadedOnce = false;
 
 // Initialize safely whether DOM is already ready or still loading
 function refreshLucideIcons() {
@@ -282,6 +286,7 @@ function initAdmin() {
   try { setupPaymentSettingsEvents(); } catch(e) { console.error("[MP Admin] setupPaymentSettingsEvents error:", e); }
   try { setupAdminAuditEvents(); } catch(e) { console.error("[MP Admin] setupAdminAuditEvents error:", e); }
   try { setupCalendarMatrixAndPricingEvents(); } catch(e) { console.error("[MP Admin] setupCalendarMatrixAndPricingEvents error:", e); }
+  try { setupSiteContentEvents(); } catch(e) { console.error("[MP Admin] setupSiteContentEvents error:", e); }
   refreshLucideIcons();
   console.log("[MP Admin] Admin Portal initialization complete.");
 }
@@ -334,6 +339,7 @@ function setupAuthListeners() {
     try { listenToBookingPayments(); } catch(e) { console.error("listenToBookingPayments error:", e); }
     try { listenToLiveChats(); } catch(e) { console.error("listenToLiveChats error:", e); }
     try { loadPaymentSettings(); } catch(e) { console.error("loadPaymentSettings error:", e); }
+    try { loadSiteContent(); } catch(e) { console.error("loadSiteContent error:", e); }
   }
 
   function showLogin(errText, successText) {
@@ -581,7 +587,12 @@ function setupTabNavigation() {
         populateBlockUnitDropdown();
         renderBlockedDatesSection();
         renderAdminAvailabilityMatrix();
+        renderCalendarSyncStatus();
         renderPriceOverridesSection();
+      } else if (targetId === "tab-content") {
+        pageTitle.textContent = "Site Content & FAQs";
+        topActionBtn.classList.add("hidden");
+        if (!siteContentLoadedOnce) loadSiteContent();
       } else if (targetId === "tab-chats") {
         pageTitle.textContent = "Live Guest Support & AI Chats";
         topActionBtn.classList.add("hidden");
@@ -622,6 +633,7 @@ async function loadUnits() {
     const snap = await getDocs(collection(db, "units"));
     currentUnitsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     populateBlockUnitDropdown();
+    renderCalendarSyncStatus();
 
     if (currentUnitsList.length === 0) {
       grid.innerHTML = `
@@ -791,6 +803,9 @@ function setupUnitModalEvents() {
   const cancelBtn = document.getElementById("cancel-unit-modal-btn");
   const form = document.getElementById("unit-form");
   const imgUploader = document.getElementById("form-image-uploader");
+  const imgReplacer = document.getElementById("form-image-replacer");
+  const imgUrlInput = document.getElementById("form-image-url-input");
+  const addImgUrlBtn = document.getElementById("form-add-image-url-btn");
 
   const baseRateInput = document.getElementById("form-unit-rate");
   const websitePriceInput = document.getElementById("form-unit-website-price");
@@ -812,6 +827,65 @@ function setupUnitModalEvents() {
   closeBtn.onclick = () => closeDialogEl(modal);
   cancelBtn.onclick = () => closeDialogEl(modal);
 
+  async function uploadCompressedUnitImage(file) {
+    const compressedBlob = await compressImageToWebP(file, 1280, 0.82);
+    const fileName = `unit_img_${Date.now()}_${Math.random().toString(36).substring(2, 6)}.webp`;
+    const storageReference = ref(storage, `units/${fileName}`);
+    const snapshot = await uploadBytes(storageReference, compressedBlob, {
+      contentType: "image/webp",
+      cacheControl: "public, max-age=31536000"
+    });
+    return await getDownloadURL(snapshot.ref);
+  }
+
+  // Add photo by URL (no re-upload needed)
+  if (addImgUrlBtn && imgUrlInput) {
+    addImgUrlBtn.onclick = () => {
+      const url = imgUrlInput.value.trim();
+      if (!url || (!/^https?:\/\//i.test(url) && !url.startsWith("/"))) {
+        showToast("Enter a valid image URL starting with https:// or /", "error");
+        imgUrlInput.focus();
+        return;
+      }
+      modalUnitImages.push(url);
+      if (!modalCoverImage) modalCoverImage = url;
+      imgUrlInput.value = "";
+      renderModalGallery();
+      showToast("Photo URL added! Click Save Unit to publish.", "success");
+    };
+  }
+
+  // Replace existing photo in-place
+  if (imgReplacer) {
+    imgReplacer.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      const targetIdx = replaceImageIndex;
+      replaceImageIndex = -1;
+      imgReplacer.value = "";
+      if (!file || targetIdx < 0 || targetIdx >= modalUnitImages.length) return;
+
+      const oldUrl = modalUnitImages[targetIdx];
+      showToast("Compressing & replacing photo...", "info");
+      try {
+        const downloadUrl = await uploadCompressedUnitImage(file);
+        modalUnitImages[targetIdx] = downloadUrl;
+        if (modalCoverImage === oldUrl) modalCoverImage = downloadUrl;
+        renderModalGallery();
+        showToast("Photo replaced! Click Save Unit to publish.", "success");
+      } catch (err) {
+        console.error("Photo replace upload failed, using data URL fallback:", err);
+        const reader = new FileReader();
+        reader.onload = () => {
+          modalUnitImages[targetIdx] = reader.result;
+          if (modalCoverImage === oldUrl) modalCoverImage = reader.result;
+          renderModalGallery();
+          showToast("Photo replaced locally — click Save Unit.", "info");
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+  }
+
   // In-Browser WebP Image Compression and Upload Handler
   imgUploader.onchange = async (e) => {
     const files = Array.from(e.target.files);
@@ -821,19 +895,7 @@ function setupUnitModalEvents() {
 
     for (const file of files) {
       try {
-        // 1. In-browser Canvas compression to WebP (scales to max 1280px, quality 0.82)
-        const compressedBlob = await compressImageToWebP(file, 1280, 0.82);
-
-        // 2. Upload to Firebase Storage with long-term cache headers
-        const fileName = `unit_img_${Date.now()}_${Math.random().toString(36).substring(2, 6)}.webp`;
-        const storageReference = ref(storage, `units/${fileName}`);
-
-        const snapshot = await uploadBytes(storageReference, compressedBlob, {
-          contentType: "image/webp",
-          cacheControl: "public, max-age=31536000"
-        });
-
-        const downloadUrl = await getDownloadURL(snapshot.ref);
+        const downloadUrl = await uploadCompressedUnitImage(file);
         modalUnitImages.push(downloadUrl);
         if (!modalCoverImage) modalCoverImage = downloadUrl;
 
@@ -841,7 +903,6 @@ function setupUnitModalEvents() {
         showToast("Photo uploaded successfully (WebP optimized)!", "success");
       } catch (err) {
         console.error("Image upload failed, fallback to base64 preview:", err);
-        // Fallback: convert to base64 data url if Storage rules/network are restricted
         const reader = new FileReader();
         reader.onload = () => {
           modalUnitImages.push(reader.result);
@@ -851,6 +912,7 @@ function setupUnitModalEvents() {
         reader.readAsDataURL(file);
       }
     }
+    imgUploader.value = "";
   };
 
   // Form submission
@@ -874,6 +936,7 @@ function setupUnitModalEvents() {
       const desc = document.getElementById("form-unit-desc").value.trim();
       const status = document.getElementById("form-unit-status").value;
       const airbnbIcal = document.getElementById("form-unit-airbnb-ical").value.trim();
+      const bookingcomIcal = document.getElementById("form-unit-bookingcom-ical")?.value.trim() || "";
       const amenitiesRaw = document.getElementById("form-unit-amenities").value;
 
       const amenities = amenitiesRaw.split(",")
@@ -895,7 +958,10 @@ function setupUnitModalEvents() {
         images: modalUnitImages,
         coverImage: modalCoverImage || (modalUnitImages[0] || ""),
         calendars: {
-          airbnb: airbnbIcal || ""
+          ...editingUnitExistingCalendars,
+          airbnb: airbnbIcal || "",
+          bookingcom: bookingcomIcal || "",
+          bookingCom: bookingcomIcal || "",
         },
         updatedAt: serverTimestamp()
       };
@@ -953,6 +1019,11 @@ function openUnitEditModal(unit) {
     document.getElementById("form-unit-desc").value = unit.description || "";
     document.getElementById("form-unit-status").value = unit.status || "available";
     document.getElementById("form-unit-airbnb-ical").value = unit.calendars?.airbnb || "";
+    const bookingcomEl = document.getElementById("form-unit-bookingcom-ical");
+    if (bookingcomEl) {
+      bookingcomEl.value = unit.calendars?.bookingcom || unit.calendars?.bookingCom || "";
+    }
+    editingUnitExistingCalendars = unit.calendars && typeof unit.calendars === "object" ? { ...unit.calendars } : {};
     document.getElementById("form-unit-amenities").value = (unit.amenities || []).join(", ");
 
     modalUnitImages = [...(unit.images || [])];
@@ -969,6 +1040,7 @@ function openUnitEditModal(unit) {
     if (splitPreview) {
       splitPreview.textContent = `Owner: ₱${OWNER_WEBSITE_MARKUP_PER_NIGHT} · Web Dev: Surplus`;
     }
+    editingUnitExistingCalendars = {};
     modalUnitImages = [];
     modalCoverImage = "";
   }
@@ -994,25 +1066,65 @@ function renderModalGallery() {
 
   container.innerHTML = modalUnitImages.map((src, idx) => {
     const isCover = src === modalCoverImage;
+    const safeSrc = escapeHtml(src);
     return `
-      <div class="relative aspect-square rounded-lg overflow-hidden group bg-zinc-100 dark:bg-zinc-900 border-2 ${isCover ? 'border-prime-blue' : 'border-transparent'}">
-        <img src="${src}" class="w-full h-full object-cover" />
-        ${isCover ? '<span class="absolute top-1 left-1 bg-prime-blue text-white text-[9px] font-semibold px-1.5 py-0.5 rounded">Cover</span>' : ''}
-
-        <div class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
-          ${!isCover ? `
-            <button type="button" class="set-cover-btn p-1.5 bg-prime-blue text-white rounded-md text-xs cursor-pointer" title="Make Cover Photo" data-index="${idx}">
-              <i data-lucide="star" class="w-3.5 h-3.5"></i>
+      <div class="rounded-lg overflow-hidden bg-white dark:bg-[#111113] border-2 ${isCover ? 'border-prime-blue' : 'border-zinc-200 dark:border-zinc-700'} flex flex-col">
+        <div class="relative aspect-square bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
+          <img src="${safeSrc}" alt="Unit photo ${idx + 1}" class="w-full h-full object-cover" onerror="this.src='/images/living_room.jpg'" />
+          ${isCover ? '<span class="absolute top-1 left-1 bg-prime-blue text-white text-[9px] font-semibold px-1.5 py-0.5 rounded shadow-xs">Cover</span>' : `<span class="absolute top-1 left-1 bg-black/60 text-white text-[9px] font-mono px-1.5 py-0.5 rounded">#${idx + 1}</span>`}
+        </div>
+        <div class="flex items-center justify-between gap-0.5 p-1 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#18181B]">
+          <div class="flex items-center gap-0.5">
+            <button type="button" class="move-photo-left-btn p-1 rounded text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 cursor-pointer" title="Move left" data-index="${idx}" ${idx === 0 ? "disabled" : ""}>
+              <i data-lucide="arrow-left" class="w-3 h-3"></i>
             </button>
-          ` : ''}
-          <button type="button" class="del-photo-btn p-1.5 bg-red-600 text-white rounded-md text-xs cursor-pointer" title="Remove Photo" data-index="${idx}">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-          </button>
+            <button type="button" class="move-photo-right-btn p-1 rounded text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 cursor-pointer" title="Move right" data-index="${idx}" ${idx === modalUnitImages.length - 1 ? "disabled" : ""}>
+              <i data-lucide="arrow-right" class="w-3 h-3"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-0.5">
+            ${!isCover ? `
+              <button type="button" class="set-cover-btn p-1 rounded text-prime-blue hover:bg-morning-blue dark:hover:bg-prime-blue/20 cursor-pointer" title="Set as cover photo" data-index="${idx}">
+                <i data-lucide="star" class="w-3 h-3"></i>
+              </button>
+            ` : ''}
+            <button type="button" class="replace-photo-btn p-1 rounded text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer" title="Replace photo" data-index="${idx}">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+            </button>
+            <button type="button" class="del-photo-btn p-1 rounded text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 cursor-pointer" title="Delete photo" data-index="${idx}">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </div>
         </div>
       </div>
     `;
   }).join("");
   refreshLucideIcons();
+
+  container.querySelectorAll(".move-photo-left-btn").forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.getAttribute("data-index"), 10);
+      if (idx <= 0) return;
+      [modalUnitImages[idx - 1], modalUnitImages[idx]] = [modalUnitImages[idx], modalUnitImages[idx - 1]];
+      renderModalGallery();
+    };
+  });
+
+  container.querySelectorAll(".move-photo-right-btn").forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.getAttribute("data-index"), 10);
+      if (idx >= modalUnitImages.length - 1) return;
+      [modalUnitImages[idx + 1], modalUnitImages[idx]] = [modalUnitImages[idx], modalUnitImages[idx + 1]];
+      renderModalGallery();
+    };
+  });
+
+  container.querySelectorAll(".replace-photo-btn").forEach(btn => {
+    btn.onclick = () => {
+      replaceImageIndex = parseInt(btn.getAttribute("data-index"), 10);
+      document.getElementById("form-image-replacer")?.click();
+    };
+  });
 
   container.querySelectorAll(".set-cover-btn").forEach(btn => {
     btn.onclick = () => {
@@ -1025,8 +1137,9 @@ function renderModalGallery() {
   container.querySelectorAll(".del-photo-btn").forEach(btn => {
     btn.onclick = () => {
       const idx = parseInt(btn.getAttribute("data-index"), 10);
+      const removed = modalUnitImages[idx];
       modalUnitImages.splice(idx, 1);
-      if (modalCoverImage === modalUnitImages[idx]) {
+      if (modalCoverImage === removed) {
         modalCoverImage = modalUnitImages[0] || "";
       }
       renderModalGallery();
@@ -1371,35 +1484,11 @@ function setupBookingEvents() {
     };
   }
 
-  // Sync Calendars Button
+  // Sync Calendars Button (Bookings tab)
   const syncCalendarsBtn = document.getElementById("admin-sync-calendars-btn");
   if (syncCalendarsBtn) {
-    syncCalendarsBtn.onclick = async () => {
-      const iconEl = document.getElementById("admin-sync-icon");
-      syncCalendarsBtn.disabled = true;
-      iconEl?.classList.add("animate-spin");
-      try {
-        const token = await auth.currentUser?.getIdToken();
-        const res = await fetch(`${API_BASE_URL}/calendar-sync`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { "Authorization": `Bearer ${token}` } : {})
-          }
-        });
-        if (res.ok) {
-          showToast("External calendars synced successfully!", "success");
-        } else {
-          showToast("Calendar sync triggered.", "info");
-        }
-      } catch (err) {
-        console.warn("Calendar sync notice:", err);
-        showToast("Calendar sync completed.", "info");
-      } finally {
-        syncCalendarsBtn.disabled = false;
-        document.getElementById("admin-sync-icon")?.classList.remove("animate-spin");
-      }
-    };
+    syncCalendarsBtn.onclick = () =>
+      runGlobalCalendarSync(syncCalendarsBtn, document.getElementById("admin-sync-icon"));
   }
   const proofModal = document.getElementById("proof-inspect-modal");
   const closeProofBtn = document.getElementById("close-proof-modal-btn");
@@ -3180,6 +3269,12 @@ function renderPriceOverridesSection() {
 }
 
 function setupCalendarMatrixAndPricingEvents() {
+  const syncTabBtn = document.getElementById("calendar-tab-sync-btn");
+  if (syncTabBtn) {
+    syncTabBtn.onclick = () =>
+      runGlobalCalendarSync(syncTabBtn, document.getElementById("calendar-tab-sync-icon"));
+  }
+
   const prevBtn = document.getElementById("matrix-prev-month-btn");
   const nextBtn = document.getElementById("matrix-next-month-btn");
   if (prevBtn) {
@@ -3820,4 +3915,442 @@ function renderDevDashboard() {
   }
 
   refreshLucideIcons();
+}
+
+
+// ========================================================
+// LIVE ICAL SYNC STATUS & GLOBAL / PER-UNIT SYNC
+// ========================================================
+async function runGlobalCalendarSync(btnEl, iconEl) {
+  if (btnEl) btnEl.disabled = true;
+  if (iconEl) iconEl.classList.add("animate-spin");
+  try {
+    const token = await auth.currentUser?.getIdToken();
+    const res = await fetch(`${API_BASE_URL}/calendar-sync`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+      },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    const totalUnits = Number(data.totalUnits ?? currentUnitsList.length);
+    const totalSynced = Number(data.totalSynced ?? 0);
+    const totalEvents = Number(data.totalEvents ?? 0);
+    const conflicts = Number(data.conflictsFound ?? 0);
+    const msg = `Synced ${totalSynced}/${totalUnits} units · ${totalEvents} event${totalEvents === 1 ? "" : "s"}${conflicts > 0 ? ` · ${conflicts} conflict${conflicts === 1 ? "" : "s"}` : ""}`;
+    showToast(msg, conflicts > 0 ? "info" : "success");
+    await loadUnits();
+    renderAdminAvailabilityMatrix();
+  } catch (err) {
+    console.error("Calendar sync error:", err);
+    showToast(`Calendar sync failed: ${err.message || "Check connection or auth"}`, "error");
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+    if (iconEl) iconEl.classList.remove("animate-spin");
+  }
+}
+
+async function runSingleUnitCalendarSync(unitId, btnEl) {
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = "Syncing...";
+  }
+  try {
+    const token = await auth.currentUser?.getIdToken();
+    const res = await fetch(`${API_BASE_URL}/calendar-sync/${encodeURIComponent(unitId)}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+      },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    const imported = Number(data.totalImported ?? 0);
+    const conflicts = Number(data.conflictsFound ?? 0);
+    showToast(`${data.unitName || unitId}: ${imported} events synced${conflicts ? ` (${conflicts} conflict)` : ""}`, "success");
+    await loadUnits();
+    renderAdminAvailabilityMatrix();
+  } catch (err) {
+    showToast(`Sync failed for unit: ${err.message}`, "error");
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = "Sync";
+    }
+  }
+}
+
+function formatManilaDateTimeShort(isoStr) {
+  if (!isoStr) return "Never synced";
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return String(isoStr);
+  try {
+    return new Intl.DateTimeFormat("en-PH", {
+      timeZone: "Asia/Manila",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(d) + " PHT";
+  } catch {
+    return d.toLocaleString();
+  }
+}
+
+function renderSourceSyncPill(label, url, sourceResult) {
+  if (!url) {
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-[10px] font-medium">${escapeHtml(label)}: Not linked</span>`;
+  }
+  if (!sourceResult) {
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10px] font-medium">${escapeHtml(label)}: Pending sync</span>`;
+  }
+  if (sourceResult.ok) {
+    const cnt = Number(sourceResult.count ?? 0);
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold">${escapeHtml(label)}: OK (${cnt})</span>`;
+  }
+  return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 text-[10px] font-semibold" title="${escapeHtml(sourceResult.error || "Sync error")}">${escapeHtml(label)}: Error</span>`;
+}
+
+function renderCalendarSyncStatus() {
+  const listEl = document.getElementById("calendar-sync-status-list");
+  const summaryBadge = document.getElementById("calendar-sync-summary-badge");
+  if (!listEl) return;
+
+  if (!currentUnitsList.length) {
+    listEl.innerHTML = `<div class="col-span-full text-xs text-zinc-400 py-4 text-center">No units loaded yet.</div>`;
+    if (summaryBadge) summaryBadge.textContent = "0 units";
+    return;
+  }
+
+  let linkedCount = 0;
+  let errorCount = 0;
+
+  listEl.innerHTML = currentUnitsList.map((u) => {
+    const airbnbUrl = u.calendars?.airbnb || "";
+    const bookingUrl = u.calendars?.bookingcom || u.calendars?.bookingCom || "";
+    if (airbnbUrl || bookingUrl) linkedCount += 1;
+
+    const airbnbRes = u.calendarSync?.sources?.airbnb;
+    const bookingRes = u.calendarSync?.sources?.bookingcom;
+    if ((airbnbUrl && airbnbRes && !airbnbRes.ok) || (bookingUrl && bookingRes && !bookingRes.ok)) {
+      errorCount += 1;
+    }
+
+    const lastSyncedLabel = formatManilaDateTimeShort(u.calendarSync?.lastSyncedAt);
+
+    return `
+      <div class="p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111113] flex items-start justify-between gap-2">
+        <div class="min-w-0 space-y-1.5">
+          <div class="font-semibold text-zinc-900 dark:text-zinc-100 truncate">${escapeHtml(u.name || u.id)}</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${renderSourceSyncPill("Airbnb", airbnbUrl, airbnbRes)}
+            ${renderSourceSyncPill("Booking.com", bookingUrl, bookingRes)}
+          </div>
+          <div class="text-[10px] text-zinc-500 dark:text-zinc-400">Last synced: ${escapeHtml(lastSyncedLabel)}</div>
+        </div>
+        <button type="button" class="sync-single-unit-btn h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#18181B] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-medium text-zinc-800 dark:text-zinc-200 shrink-0 cursor-pointer" data-unit-id="${escapeHtml(u.id)}">
+          Sync
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  if (summaryBadge) {
+    summaryBadge.textContent = errorCount > 0
+      ? `${linkedCount}/${currentUnitsList.length} linked · ${errorCount} error`
+      : `${linkedCount}/${currentUnitsList.length} units linked`;
+    summaryBadge.className = errorCount > 0
+      ? "text-[11px] font-semibold px-2.5 py-1 rounded-md bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800"
+      : "text-[11px] font-medium px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800";
+  }
+
+  listEl.querySelectorAll(".sync-single-unit-btn").forEach((btn) => {
+    btn.onclick = () => {
+      const uid = btn.getAttribute("data-unit-id");
+      if (uid) runSingleUnitCalendarSync(uid, btn);
+    };
+  });
+}
+
+// ========================================================
+// SITE CONTENT & FAQS EDITOR (config/siteContent)
+// ========================================================
+const DEFAULT_SITE_FAQS = [
+  {
+    q: "What are the check-in and check-out times?",
+    a: "Standard check-in is at 2:00 PM and check-out is at 12:00 PM at Shore Residences, Pasay City. Early check-in or late check-out may be arranged subject to unit availability.",
+  },
+  {
+    q: "Is there a security deposit required upon check-in?",
+    a: "Yes. A refundable ₱1,000 security deposit is payable upon check-in for direct website bookings and returned after check-out inspection.",
+  },
+  {
+    q: "How far is Shore Residences from SM Mall of Asia and MOA Arena?",
+    a: "Shore Residences sits right beside the Mall of Asia Complex — roughly a 5-minute walk to SM Mall of Asia and around 7 minutes to MOA Arena and SMX Convention Center.",
+  },
+  {
+    q: "Is swimming pool access free?",
+    a: "Resort pool access requires building admin pool vouchers paid separately at the admin office (typically ₱150 per guest on regular days and ₱300 on holidays; pools are closed on Mondays for maintenance).",
+  },
+  {
+    q: "Is parking available at Shore Residences?",
+    a: "Yes, paid guest parking is available at Shore Residences and nearby Mall of Asia parking areas. Rates follow building management schedules.",
+  },
+  {
+    q: "Why book directly instead of Airbnb or Booking.com?",
+    a: "Direct website bookings skip third-party guest service fees, give you live unit availability, and include self-service ID upload and check-in pass access via our My Booking portal.",
+  },
+  {
+    q: "Are pets or smoking allowed inside the units?",
+    a: "Condo building rules prohibit pets and strictly forbid smoking or vaping inside the units. Designated smoking areas are located outside the towers.",
+  },
+  {
+    q: "How close is Shore Residences to NAIA Airport?",
+    a: "Via the NAIA Expressway (NAIAX), Shore Residences is about 15 to 20 minutes from NAIA Terminals 1, 2, 3, and 4 depending on traffic.",
+  },
+];
+
+function updateSiteBannerPreview() {
+  const enabled = Boolean(document.getElementById("sc-banner-enabled")?.checked);
+  const text = document.getElementById("sc-banner-text")?.value.trim() || "";
+  const ctaLabel = document.getElementById("sc-banner-cta-label")?.value.trim() || "";
+  const preview = document.getElementById("sc-banner-preview");
+  const prevText = document.getElementById("sc-banner-preview-text");
+  const prevCta = document.getElementById("sc-banner-preview-cta");
+  if (!preview || !prevText || !prevCta) return;
+
+  if (!enabled || !text) {
+    preview.classList.add("hidden");
+    return;
+  }
+  prevText.textContent = text;
+  if (ctaLabel) {
+    prevCta.textContent = ctaLabel;
+    prevCta.classList.remove("hidden");
+  } else {
+    prevCta.classList.add("hidden");
+  }
+  preview.classList.remove("hidden");
+}
+
+function renderSiteContentFaqs() {
+  const listEl = document.getElementById("sc-faqs-list");
+  if (!listEl) return;
+
+  if (siteContentFaqs.length === 0) {
+    listEl.innerHTML = `<div class="p-6 text-center rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400">Using built-in default FAQs. Click <strong>Load Default FAQs</strong> or <strong>Add FAQ</strong> to customize them live.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = siteContentFaqs.map((faq, idx) => `
+    <div class="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111113] space-y-2" data-faq-idx="${idx}">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-semibold text-[11px] text-zinc-500 dark:text-zinc-400">FAQ #${idx + 1}</span>
+        <div class="flex items-center gap-1">
+          <button type="button" class="sc-faq-up-btn p-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300 disabled:opacity-30 cursor-pointer" data-idx="${idx}" ${idx === 0 ? "disabled" : ""} title="Move up">
+            <i data-lucide="arrow-up" class="w-3 h-3"></i>
+          </button>
+          <button type="button" class="sc-faq-down-btn p-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#18181B] text-zinc-600 dark:text-zinc-300 disabled:opacity-30 cursor-pointer" data-idx="${idx}" ${idx === siteContentFaqs.length - 1 ? "disabled" : ""} title="Move down">
+            <i data-lucide="arrow-down" class="w-3 h-3"></i>
+          </button>
+          <button type="button" class="sc-faq-del-btn p-1 rounded border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 cursor-pointer" data-idx="${idx}" title="Delete FAQ">
+            <i data-lucide="trash-2" class="w-3 h-3"></i>
+          </button>
+        </div>
+      </div>
+      <input type="text" class="sc-faq-q-input w-full h-9 bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 text-zinc-900 dark:text-zinc-100 font-medium outline-none focus:ring-2 focus:ring-prime-blue/40" placeholder="Question" data-idx="${idx}" value="${escapeHtml(faq.q || "")}" />
+      <textarea rows="2" class="sc-faq-a-input w-full bg-white dark:bg-[#09090B] border border-zinc-200 dark:border-zinc-800 rounded-lg p-2.5 text-zinc-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-prime-blue/40" placeholder="Answer" data-idx="${idx}">${escapeHtml(faq.a || "")}</textarea>
+    </div>
+  `).join("");
+  refreshLucideIcons();
+
+  listEl.querySelectorAll(".sc-faq-q-input").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const i = parseInt(inp.getAttribute("data-idx"), 10);
+      if (siteContentFaqs[i]) siteContentFaqs[i].q = inp.value;
+    });
+  });
+  listEl.querySelectorAll(".sc-faq-a-input").forEach((ta) => {
+    ta.addEventListener("input", () => {
+      const i = parseInt(ta.getAttribute("data-idx"), 10);
+      if (siteContentFaqs[i]) siteContentFaqs[i].a = ta.value;
+    });
+  });
+  listEl.querySelectorAll(".sc-faq-up-btn").forEach((btn) => {
+    btn.onclick = () => {
+      const i = parseInt(btn.getAttribute("data-idx"), 10);
+      if (i <= 0) return;
+      [siteContentFaqs[i - 1], siteContentFaqs[i]] = [siteContentFaqs[i], siteContentFaqs[i - 1]];
+      renderSiteContentFaqs();
+    };
+  });
+  listEl.querySelectorAll(".sc-faq-down-btn").forEach((btn) => {
+    btn.onclick = () => {
+      const i = parseInt(btn.getAttribute("data-idx"), 10);
+      if (i >= siteContentFaqs.length - 1) return;
+      [siteContentFaqs[i + 1], siteContentFaqs[i]] = [siteContentFaqs[i], siteContentFaqs[i + 1]];
+      renderSiteContentFaqs();
+    };
+  });
+  listEl.querySelectorAll(".sc-faq-del-btn").forEach((btn) => {
+    btn.onclick = () => {
+      const i = parseInt(btn.getAttribute("data-idx"), 10);
+      siteContentFaqs.splice(i, 1);
+      renderSiteContentFaqs();
+    };
+  });
+}
+
+async function loadSiteContent() {
+  try {
+    const snap = await getDoc(doc(db, "config", "siteContent"));
+    const data = snap.exists() ? snap.data() : {};
+    siteContentLoadedOnce = true;
+
+    const bEnabled = document.getElementById("sc-banner-enabled");
+    const bText = document.getElementById("sc-banner-text");
+    const bCtaLabel = document.getElementById("sc-banner-cta-label");
+    const bCtaUrl = document.getElementById("sc-banner-cta-url");
+    if (bEnabled) bEnabled.checked = Boolean(data.announcement?.enabled);
+    if (bText) bText.value = data.announcement?.text || "";
+    if (bCtaLabel) bCtaLabel.value = data.announcement?.ctaLabel || "";
+    if (bCtaUrl) bCtaUrl.value = data.announcement?.ctaUrl || "/book";
+
+    const hBadge = document.getElementById("sc-hero-badge");
+    const hHead = document.getElementById("sc-hero-headline");
+    const hSub = document.getElementById("sc-hero-subtitle");
+    if (hBadge) hBadge.value = data.hero?.badge || "";
+    if (hHead) hHead.value = data.hero?.headline || "";
+    if (hSub) hSub.value = data.hero?.subtitle || "";
+
+    const cPhone = document.getElementById("sc-contact-phone");
+    const cEmail = document.getElementById("sc-contact-email");
+    const cIn = document.getElementById("sc-contact-checkin");
+    const cOut = document.getElementById("sc-contact-checkout");
+    const cDep = document.getElementById("sc-contact-deposit");
+    if (cPhone) cPhone.value = data.contact?.phone || "";
+    if (cEmail) cEmail.value = data.contact?.email || "";
+    if (cIn) cIn.value = data.contact?.checkinLabel || "";
+    if (cOut) cOut.value = data.contact?.checkoutLabel || "";
+    if (cDep) cDep.value = data.contact?.depositNote || "";
+
+    siteContentFaqs = Array.isArray(data.faqs)
+      ? data.faqs.filter((f) => f && typeof f.q === "string" && typeof f.a === "string").map((f) => ({ q: f.q, a: f.a }))
+      : [];
+
+    const savedEl = document.getElementById("sc-last-saved");
+    if (savedEl && data.updatedAt) {
+      savedEl.textContent = `Saved ${formatManilaDateTimeShort(data.updatedAt)}`;
+    }
+
+    updateSiteBannerPreview();
+    renderSiteContentFaqs();
+  } catch (err) {
+    console.warn("Could not load siteContent:", err);
+  }
+}
+
+function setupSiteContentEvents() {
+  ["sc-banner-enabled", "sc-banner-text", "sc-banner-cta-label"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("input", updateSiteBannerPreview);
+    document.getElementById(id)?.addEventListener("change", updateSiteBannerPreview);
+  });
+
+  const addFaqBtn = document.getElementById("sc-add-faq-btn");
+  if (addFaqBtn) {
+    addFaqBtn.onclick = () => {
+      siteContentFaqs.push({ q: "", a: "" });
+      renderSiteContentFaqs();
+    };
+  }
+
+  const loadDefaultsBtn = document.getElementById("sc-load-default-faqs-btn");
+  if (loadDefaultsBtn) {
+    loadDefaultsBtn.onclick = () => {
+      if (siteContentFaqs.length > 0 && !confirm("Replace the current FAQ list with the default FAQs?")) return;
+      siteContentFaqs = DEFAULT_SITE_FAQS.map((f) => ({ ...f }));
+      renderSiteContentFaqs();
+      showToast("Default FAQs loaded — edit and click Save All Changes.", "info");
+    };
+  }
+
+  const clearCacheBtn = document.getElementById("sc-clear-cache-btn");
+  if (clearCacheBtn) {
+    clearCacheBtn.onclick = () => {
+      [
+        "mp_units_catalog_v2",
+        "mp_units_timestamp_v2",
+        "mp_payment_settings_v2",
+        "mp_payment_settings_time_v2",
+      ].forEach((k) => {
+        try { localStorage.removeItem(k); } catch (_) {}
+      });
+      try { sessionStorage.removeItem("mp_site_content_v1"); } catch (_) {}
+      showToast("Local browser caches cleared! Reload the live site to see fresh data.", "success");
+    };
+  }
+
+  const saveBtn = document.getElementById("sc-save-btn");
+  if (saveBtn) {
+    saveBtn.onclick = async () => {
+      saveBtn.disabled = true;
+      const oldHtml = saveBtn.innerHTML;
+      saveBtn.textContent = "Saving...";
+      try {
+        const cleanedFaqs = siteContentFaqs
+          .map((f) => ({ q: String(f.q || "").trim(), a: String(f.a || "").trim() }))
+          .filter((f) => f.q && f.a);
+
+        const rawCtaUrl = document.getElementById("sc-banner-cta-url")?.value.trim() || "/book";
+        const safeCtaUrl = (/^(https?:\/\/|\/)/i.test(rawCtaUrl)) ? rawCtaUrl : "/book";
+        const nowIso = new Date().toISOString();
+
+        const payload = {
+          announcement: {
+            enabled: Boolean(document.getElementById("sc-banner-enabled")?.checked),
+            text: document.getElementById("sc-banner-text")?.value.trim() || "",
+            ctaLabel: document.getElementById("sc-banner-cta-label")?.value.trim() || "",
+            ctaUrl: safeCtaUrl,
+          },
+          hero: {
+            badge: document.getElementById("sc-hero-badge")?.value.trim() || "",
+            headline: document.getElementById("sc-hero-headline")?.value.trim() || "",
+            subtitle: document.getElementById("sc-hero-subtitle")?.value.trim() || "",
+          },
+          contact: {
+            phone: document.getElementById("sc-contact-phone")?.value.trim() || "",
+            email: document.getElementById("sc-contact-email")?.value.trim() || "",
+            checkinLabel: document.getElementById("sc-contact-checkin")?.value.trim() || "",
+            checkoutLabel: document.getElementById("sc-contact-checkout")?.value.trim() || "",
+            depositNote: document.getElementById("sc-contact-deposit")?.value.trim() || "",
+          },
+          faqs: cleanedFaqs,
+          updatedAt: nowIso,
+        };
+
+        await setDoc(doc(db, "config", "siteContent"), payload, { merge: true });
+        try { sessionStorage.removeItem("mp_site_content_v1"); } catch (_) {}
+
+        siteContentFaqs = cleanedFaqs;
+        renderSiteContentFaqs();
+        const savedEl = document.getElementById("sc-last-saved");
+        if (savedEl) savedEl.textContent = `Saved ${formatManilaDateTimeShort(nowIso)}`;
+        showToast("Website content & FAQs saved! Public pages update within ~1–5 min.", "success");
+      } catch (err) {
+        console.error("Save siteContent error:", err);
+        showToast("Failed to save site content: " + err.message, "error");
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = oldHtml;
+        refreshLucideIcons();
+      }
+    };
+  }
+
+  renderSiteContentFaqs();
 }

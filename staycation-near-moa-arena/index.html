@@ -306,7 +306,7 @@
           Quick Answers
         </h2>
       </div>
-      <div class="space-y-3">
+      <div id="faq-list" class="space-y-3">
         
           <details class="group bg-white rounded-2xl border border-brand-border overflow-hidden shadow-card" open>
             <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none font-semibold text-sm sm:text-base text-midnight-navy hover:bg-mist transition-colors">
@@ -401,15 +401,15 @@
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-phone text-morning-blue shrink-0" aria-hidden="true"></i>
-              <a href="tel:+639850600545" class="hover:text-white transition-colors">09850600545</a>
+              <a href="tel:+639850600545" data-site="phone" class="hover:text-white transition-colors">09850600545</a>
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-envelope text-morning-blue shrink-0" aria-hidden="true"></i>
-              <a href="mailto:primestaycation24@gmail.com" class="hover:text-white transition-colors break-all">primestaycation24@gmail.com</a>
+              <a href="mailto:primestaycation24@gmail.com" data-site="email" class="hover:text-white transition-colors break-all">primestaycation24@gmail.com</a>
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-clock text-morning-blue shrink-0" aria-hidden="true"></i>
-              <span>Check-in: 2:00 PM | Check-out: 12:00 PM</span>
+              <span>Check-in: <span data-site="checkin">2:00 PM</span> | Check-out: <span data-site="checkout">12:00 PM</span></span>
             </li>
           </ul>
         </div>
@@ -474,8 +474,9 @@
     })();
     
   </script>
-  <script type="module" src="/js/firebase-app.js?v=4.0"></script>
+  <script type="module" src="/js/firebase-app.js?v=4.1"></script>
   <script type="module" src="/js/units.js?v=4.0"></script>
+  <script type="module" src="/js/site-content.js?v=1.0"></script>
   <script type="module" src="/js/ai-chat.js?v=4.1"></script>
 </body>
 </html>

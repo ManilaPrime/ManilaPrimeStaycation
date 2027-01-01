@@ -169,7 +169,7 @@ function renderFaqAccordion(faqs, heading = "Frequently Asked Questions") {
           ${escapeHtml(heading)}
         </h2>
       </div>
-      <div class="space-y-3">
+      <div id="faq-list" class="space-y-3">
         ${faqs
           .map(
             (item, idx) => `
@@ -358,15 +358,15 @@ function renderFooter() {
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-phone text-morning-blue shrink-0" aria-hidden="true"></i>
-              <a href="tel:${SITE.phoneHref}" class="hover:text-white transition-colors">${SITE.phoneDisplay}</a>
+              <a href="tel:${SITE.phoneHref}" data-site="phone" class="hover:text-white transition-colors">${SITE.phoneDisplay}</a>
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-envelope text-morning-blue shrink-0" aria-hidden="true"></i>
-              <a href="mailto:${SITE.email}" class="hover:text-white transition-colors break-all">${SITE.email}</a>
+              <a href="mailto:${SITE.email}" data-site="email" class="hover:text-white transition-colors break-all">${SITE.email}</a>
             </li>
             <li class="flex items-center gap-2.5">
               <i class="fas fa-clock text-morning-blue shrink-0" aria-hidden="true"></i>
-              <span>Check-in: ${SITE.checkinLabel} | Check-out: ${SITE.checkoutLabel}</span>
+              <span>Check-in: <span data-site="checkin">${SITE.checkinLabel}</span> | Check-out: <span data-site="checkout">${SITE.checkoutLabel}</span></span>
             </li>
           </ul>
         </div>
@@ -487,12 +487,12 @@ function buildHomePage() {
           <div class="md:w-1/2">
             <span class="bg-morning-blue text-harbor-blue border border-brand-border px-3.5 py-1 rounded-full text-xs font-semibold mb-5 inline-flex items-center gap-1.5">
               <i class="fas fa-badge-check text-prime-blue" aria-hidden="true"></i>
-              Direct Booking • Zero Service Fees
+              <span data-site="hero-badge">Direct Booking • Zero Service Fees</span>
             </span>
-            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-midnight-navy leading-tight mb-5">
+            <h1 data-site="hero-headline" class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-midnight-navy leading-tight mb-5">
               Cozy Condo Staycations at Shore Residences
             </h1>
-            <p class="text-base sm:text-lg text-brand-ink-secondary mb-6 leading-relaxed">
+            <p data-site="hero-subtitle" class="text-base sm:text-lg text-brand-ink-secondary mb-6 leading-relaxed">
               Fully furnished suites beside <strong class="text-midnight-navy">SM Mall of Asia</strong> &amp; <strong class="text-midnight-navy">MOA Arena</strong> with resort pools, fast WiFi, Netflix, and a kitchenette — booked directly at better rates.
             </p>
             <div class="flex flex-wrap gap-2.5 mb-7 text-xs font-semibold text-harbor-blue">
@@ -794,7 +794,7 @@ function buildHomePage() {
     activeKey: "home",
     body,
     extraInline,
-    scripts: ["/js/firebase-app.js?v=4.0", "/js/units.js?v=4.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.1", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -882,7 +882,7 @@ function buildUnitsPage() {
     head,
     activeKey: "units",
     body,
-    scripts: ["/js/firebase-app.js?v=4.0", "/js/units.js?v=4.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.1", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -988,8 +988,17 @@ function buildBookPage() {
                   <div>
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                       <div>
-                        <span class="block text-xs font-bold text-midnight-navy uppercase tracking-wider">2. Select Dates</span>
-                        <span class="text-xs text-brand-ink-secondary">Click Check-in, then Check-out</span>
+                        <div class="flex items-center gap-2">
+                          <span class="block text-xs font-bold text-midnight-navy uppercase tracking-wider">2. Select Dates</span>
+                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live
+                          </span>
+                          <button type="button" id="cal-refresh-btn" title="Refresh live calendar availability" aria-label="Refresh live calendar availability" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-brand-border bg-white hover:bg-morning-blue text-[10px] font-semibold text-harbor-blue transition-colors cursor-pointer">
+                            <i id="cal-refresh-icon" class="fas fa-rotate-right text-[9px]" aria-hidden="true"></i>
+                            <span>Refresh</span>
+                          </button>
+                        </div>
+                        <span class="text-xs text-brand-ink-secondary">Click Check-in, then Check-out · <span id="cal-last-synced" class="text-midnight-navy/70">Checking live dates...</span></span>
                       </div>
                       <div class="flex items-center justify-between sm:justify-end gap-2">
                         <button type="button" id="cal-prev-month" aria-label="Previous month" class="w-8 h-8 rounded-full border border-brand-border hover:border-prime-blue hover:bg-morning-blue flex items-center justify-center text-xs text-midnight-navy cursor-pointer">
@@ -1138,7 +1147,7 @@ function buildBookPage() {
                 </div>
                 <div class="pt-2 border-t border-brand-border">
                   <span class="text-brand-ink-secondary block">Security Deposit:</span>
-                  <span class="text-midnight-navy font-medium">₱1,000 refundable security deposit payable upon check-in.</span>
+                  <span data-site="deposit-note" class="text-midnight-navy font-medium">₱1,000 refundable security deposit payable upon check-in.</span>
                 </div>
               </div>
             </div>
@@ -1192,7 +1201,7 @@ function buildBookPage() {
     head,
     activeKey: "book",
     body,
-    scripts: ["/js/firebase-app.js?v=4.0", "/js/booking.js?v=4.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.1", "/js/booking.js?v=4.1", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1430,15 +1439,15 @@ function buildGuidePage() {
             <h3 class="text-lg font-bold text-midnight-navy">Get in Touch</h3>
             <div class="flex items-start gap-3">
               <div class="bg-morning-blue w-10 h-10 rounded-full flex items-center justify-center shrink-0"><i class="fas fa-phone text-prime-blue text-sm" aria-hidden="true"></i></div>
-              <div><span class="text-xs text-brand-ink-secondary block">Phone</span><a href="tel:${SITE.phoneHref}" class="text-sm font-semibold text-midnight-navy hover:text-prime-blue">${SITE.phoneDisplay}</a></div>
+              <div><span class="text-xs text-brand-ink-secondary block">Phone</span><a href="tel:${SITE.phoneHref}" data-site="phone" class="text-sm font-semibold text-midnight-navy hover:text-prime-blue">${SITE.phoneDisplay}</a></div>
             </div>
             <div class="flex items-start gap-3">
               <div class="bg-morning-blue w-10 h-10 rounded-full flex items-center justify-center shrink-0"><i class="fab fa-whatsapp text-prime-blue text-sm" aria-hidden="true"></i></div>
-              <div><span class="text-xs text-brand-ink-secondary block">WhatsApp</span><a href="${SITE.whatsappHref}" target="_blank" rel="noopener" class="text-sm font-semibold text-midnight-navy hover:text-prime-blue">${SITE.phoneDisplay}</a></div>
+              <div><span class="text-xs text-brand-ink-secondary block">WhatsApp</span><a href="${SITE.whatsappHref}" data-site="phone" target="_blank" rel="noopener" class="text-sm font-semibold text-midnight-navy hover:text-prime-blue">${SITE.phoneDisplay}</a></div>
             </div>
             <div class="flex items-start gap-3">
               <div class="bg-morning-blue w-10 h-10 rounded-full flex items-center justify-center shrink-0"><i class="fas fa-envelope text-prime-blue text-sm" aria-hidden="true"></i></div>
-              <div><span class="text-xs text-brand-ink-secondary block">Email</span><a href="mailto:${SITE.email}" class="text-sm font-semibold text-midnight-navy hover:text-prime-blue break-all">${SITE.email}</a></div>
+              <div><span class="text-xs text-brand-ink-secondary block">Email</span><a href="mailto:${SITE.email}" data-site="email" class="text-sm font-semibold text-midnight-navy hover:text-prime-blue break-all">${SITE.email}</a></div>
             </div>
             <div class="pt-3 border-t border-brand-border">
               <a href="/book" class="inline-flex items-center gap-2 btn-prime text-xs px-5 py-2.5 rounded-full">
@@ -1526,7 +1535,7 @@ function buildGuidePage() {
     activeKey: "guide",
     body,
     extraInline,
-    scripts: ["/js/firebase-app.js?v=4.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.1", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1647,7 +1656,7 @@ function buildVenuePage({
     head,
     activeKey: "guide",
     body,
-    scripts: ["/js/firebase-app.js?v=4.0", "/js/units.js?v=4.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.1", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
