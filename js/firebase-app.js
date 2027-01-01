@@ -194,20 +194,18 @@ export async function getUnitAvailability(unitId) {
 
   try {
     const bookingsRef = collection(db, "bookings");
-    const qDirect = query(
-      bookingsRef,
-      where("unitId", "==", unitId),
-      where("checkoutDate", ">=", today)
-    );
+    const qDirect = query(bookingsRef, where("unitId", "==", unitId));
     const directSnap = await getDocs(qDirect);
     directSnap.forEach(docSnap => {
       const b = docSnap.data();
       const st = String(b.status || "").trim().toLowerCase();
-      if (!INACTIVE_STATUSES.has(st) && b.checkinDate && b.checkoutDate) {
+      const start = String(b.checkinDate || "").split("T")[0];
+      const end = String(b.checkoutDate || "").split("T")[0];
+      if (!INACTIVE_STATUSES.has(st) && start && end && end >= today) {
         const isBlocked = st === "blocked" || String(b.bookingType || "").toLowerCase() === "blocked";
         occupiedRanges.push({
-          start: String(b.checkinDate).split("T")[0],
-          end: String(b.checkoutDate).split("T")[0],
+          start,
+          end,
           source: isBlocked ? "blocked" : (b.source || "direct"),
           status: b.status || "confirmed",
           bookingType: b.bookingType || "booking"
@@ -216,19 +214,17 @@ export async function getUnitAvailability(unitId) {
     });
 
     const extRef = collection(db, "externalBookings");
-    const qExt = query(
-      extRef,
-      where("unitId", "==", unitId),
-      where("checkoutDate", ">=", today)
-    );
+    const qExt = query(extRef, where("unitId", "==", unitId));
     const extSnap = await getDocs(qExt);
     extSnap.forEach(docSnap => {
       const b = docSnap.data();
       const st = String(b.status || "").trim().toLowerCase();
-      if (!INACTIVE_STATUSES.has(st) && b.checkinDate && b.checkoutDate) {
+      const start = String(b.checkinDate || "").split("T")[0];
+      const end = String(b.checkoutDate || "").split("T")[0];
+      if (!INACTIVE_STATUSES.has(st) && start && end && end >= today) {
         occupiedRanges.push({
-          start: String(b.checkinDate).split("T")[0],
-          end: String(b.checkoutDate).split("T")[0],
+          start,
+          end,
           source: b.platform || "external",
           status: "confirmed"
         });
