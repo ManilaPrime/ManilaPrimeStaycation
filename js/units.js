@@ -98,7 +98,7 @@ function renderUnits() {
     const imgAlt = `${unit.name} — ${unit.tower || "Shore Residences"} Pasay City condo staycation near Mall of Asia`;
 
     return `
-      <article class="unit-card bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col border border-gray-100 group" data-unit-id="${unit.id}">
+      <article class="unit-card bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col h-full border border-brand-border group" data-unit-id="${unit.id}">
         <!-- Image Container -->
         <div class="relative aspect-[4/3] overflow-hidden bg-gray-100">
           <img 
@@ -153,22 +153,22 @@ function renderUnits() {
           </div>
 
           <!-- Bottom Actions -->
-          <div class="pt-4 border-t border-gray-100 flex items-center justify-between gap-3">
-            <div class="text-xs text-gray-500 flex items-center gap-1">
-              <i class="fas fa-user-friends text-prime-blue"></i>
-              <span>Max ${unit.maxOccupancy || 4} Guests</span>
+          <div class="pt-4 border-t border-brand-border flex items-center justify-between gap-2">
+            <div class="text-xs text-brand-ink-secondary flex items-center gap-1.5 min-w-0 truncate">
+              <i class="fas fa-user-friends text-prime-blue shrink-0"></i>
+              <span class="truncate">Max ${unit.maxOccupancy || 4} Guests</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
               <button 
                 type="button" 
-                class="view-unit-btn px-3 py-2 rounded-lg border border-gray-300 hover:border-prime-blue text-gray-700 hover:text-midnight-navy text-xs font-medium transition-colors"
+                class="view-unit-btn px-3.5 py-2 rounded-lg border border-brand-input-border hover:border-prime-blue text-midnight-navy text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 data-id="${unit.id}"
               >
                 View
               </button>
               <button 
                 type="button" 
-                class="book-unit-btn px-4 py-2 rounded-lg bg-prime-blue hover:bg-harbor-blue text-white text-xs font-bold transition-all shadow-sm hover:shadow"
+                class="book-unit-btn px-4 py-2 rounded-lg bg-prime-blue hover:bg-harbor-blue text-white text-xs font-semibold transition-all shadow-sm hover:shadow whitespace-nowrap shrink-0 cursor-pointer"
                 data-id="${unit.id}"
               >
                 Book Now
@@ -207,11 +207,11 @@ function setupTowerFilters() {
   filterButtons.forEach(btn => {
     btn.addEventListener("click", () => {
       filterButtons.forEach(b => {
-        b.classList.remove("bg-midnight-navy", "text-white");
-        b.classList.add("bg-gray-100", "text-gray-700");
+        b.classList.remove("bg-midnight-navy", "text-white", "font-bold", "shadow-sm");
+        b.classList.add("bg-morning-blue", "text-harbor-blue", "font-semibold");
       });
-      btn.classList.remove("bg-gray-100", "text-gray-700");
-      btn.classList.add("bg-midnight-navy", "text-white");
+      btn.classList.remove("bg-morning-blue", "text-harbor-blue", "font-semibold");
+      btn.classList.add("bg-midnight-navy", "text-white", "font-bold", "shadow-sm");
 
       currentFilter = btn.getAttribute("data-filter") || "all";
       renderUnits();

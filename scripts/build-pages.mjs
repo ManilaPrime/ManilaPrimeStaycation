@@ -251,7 +251,7 @@ function renderHead({
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="/css/styles.css?v=3.6" />
+  <link rel="stylesheet" href="/css/styles.css?v=3.7" />
   <!-- Non-blocking Font Awesome -->
   <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" /></noscript>
@@ -799,7 +799,7 @@ function buildHomePage() {
     activeKey: "home",
     body,
     extraInline,
-    scripts: ["/js/firebase-app.js?v=4.3", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.3", "/js/units.js?v=4.1", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -887,7 +887,7 @@ function buildUnitsPage() {
     head,
     activeKey: "units",
     body,
-    scripts: ["/js/firebase-app.js?v=4.3", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.3", "/js/units.js?v=4.1", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1032,12 +1032,12 @@ function buildBookPage() {
                   <div>
                     <span class="block text-xs font-bold text-midnight-navy uppercase tracking-wider mb-3">3. Guest Details</span>
                     <div class="space-y-3">
-                      <div class="grid grid-cols-2 gap-3">
-                        <input type="text" id="booking-first-name" required placeholder="First Name *" class="w-full bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3.5 py-2.5 text-xs text-midnight-navy" />
-                        <input type="text" id="booking-last-name" required placeholder="Last Name *" class="w-full bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3.5 py-2.5 text-xs text-midnight-navy" />
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="text" id="booking-first-name" required placeholder="First Name *" class="w-full h-10 bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3.5 text-xs text-midnight-navy" />
+                        <input type="text" id="booking-last-name" required placeholder="Last Name *" class="w-full h-10 bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3.5 text-xs text-midnight-navy" />
                       </div>
-                      <input type="email" id="booking-email" required placeholder="Email Address *" class="w-full bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3.5 py-2.5 text-xs text-midnight-navy" />
-                      <input type="tel" id="booking-phone" required placeholder="Mobile / GCash No. (e.g. 0917XXXXXXX) *" class="w-full bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3.5 py-2.5 text-xs text-midnight-navy" />
+                      <input type="email" id="booking-email" required placeholder="Email Address *" class="w-full h-10 bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3.5 text-xs text-midnight-navy" />
+                      <input type="tel" id="booking-phone" required placeholder="Mobile / GCash No. (e.g. 0917XXXXXXX) *" class="w-full h-10 bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3.5 text-xs text-midnight-navy" />
 
                       <div class="p-3 bg-white rounded-xl border border-brand-border space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
@@ -1111,18 +1111,34 @@ function buildBookPage() {
               <p class="text-xs text-brand-ink-secondary mt-1">Your reservation is held for 30 minutes while we wait for your payment.</p>
             </div>
 
-            <div class="p-4 bg-mist rounded-2xl mb-6 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs border border-brand-border">
-              <div class="col-span-2 sm:col-span-1">
-                <span class="text-brand-ink-secondary block">Booking Ref</span>
-                <div class="flex items-center gap-1.5 mt-0.5">
-                  <span id="payment-booking-ref" class="font-mono font-bold text-xs text-midnight-navy truncate">MP-XXXXXX</span>
-                  <button type="button" id="copy-booking-ref-btn" aria-label="Copy booking reference" class="px-1.5 py-0.5 rounded border border-brand-input-border bg-white text-[10px] font-semibold text-midnight-navy hover:bg-morning-blue shrink-0 cursor-pointer">Copy</button>
+            <div class="p-4 sm:p-5 bg-mist rounded-2xl mb-6 border border-brand-border space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                <div>
+                  <span class="text-brand-ink-secondary block mb-0.5">Booking Code</span>
+                  <div class="flex items-center gap-2">
+                    <span id="payment-booking-ref" class="font-mono font-bold text-sm text-midnight-navy whitespace-nowrap">MP-XXXXXX</span>
+                    <button type="button" id="copy-booking-ref-btn" aria-label="Copy booking code" class="px-2 py-0.5 rounded-md border border-brand-input-border bg-white text-[10px] font-semibold text-midnight-navy hover:bg-morning-blue shrink-0 cursor-pointer">Copy</button>
+                  </div>
+                </div>
+                <div>
+                  <span class="text-brand-ink-secondary block mb-0.5">Unit</span>
+                  <span id="payment-unit-name" class="font-semibold text-midnight-navy block">Shore 1</span>
+                </div>
+                <div>
+                  <span class="text-brand-ink-secondary block mb-0.5">Dates</span>
+                  <span id="payment-dates" class="font-semibold text-midnight-navy block">Dates</span>
                 </div>
               </div>
-              <div><span class="text-brand-ink-secondary block">Unit</span><span id="payment-unit-name" class="font-semibold text-midnight-navy">Shore 1</span></div>
-              <div><span class="text-brand-ink-secondary block">Dates</span><span id="payment-dates" class="font-semibold text-midnight-navy">Dates</span></div>
-              <div><span class="text-brand-ink-secondary block">Verified Paid</span><span id="payment-paid-amount" class="font-bold text-emerald-700">₱0</span></div>
-              <div class="sm:text-right"><span class="text-brand-ink-secondary block">Remaining Balance</span><span id="payment-total-amount" class="font-bold text-base text-prime-blue">₱0</span></div>
+              <div class="pt-3 border-t border-brand-border flex items-center justify-between gap-4">
+                <div>
+                  <span class="text-brand-ink-secondary block">Verified Paid</span>
+                  <span id="payment-paid-amount" class="font-bold text-sm text-emerald-700">₱0</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-brand-ink-secondary block">Remaining Balance</span>
+                  <span id="payment-total-amount" class="font-bold text-lg text-prime-blue leading-tight">₱0</span>
+                </div>
+              </div>
             </div>
 
             <!-- Accessible Inline Error Summary for Step 2 -->
@@ -1670,7 +1686,7 @@ function buildVenuePage({
     head,
     activeKey: "guide",
     body,
-    scripts: ["/js/firebase-app.js?v=4.3", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.3", "/js/units.js?v=4.1", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 

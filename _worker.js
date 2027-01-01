@@ -73,7 +73,7 @@ function layoutHtml({ title, description, canonicalUrl, jsonLd, body, robots = "
   <link rel="icon" href="/brand/favicon-32px.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/favicon-180px.png" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="/css/styles.css?v=3.6" />
+  <link rel="stylesheet" href="/css/styles.css?v=3.7" />
 </head>
 <body class="font-sans text-midnight-navy bg-mist min-h-screen flex flex-col">
   <header class="bg-white/90 backdrop-blur-md border-b border-brand-border sticky top-0 z-40 shadow-card">

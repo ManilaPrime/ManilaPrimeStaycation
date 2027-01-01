@@ -84,10 +84,10 @@
 .prime-border::after {
   content: '';
   position: absolute;
-  bottom: -10px;
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 64px;
+  width: 56px;
   height: 3px;
   border-radius: 9999px;
   background-color: #286DB2;
@@ -191,7 +191,7 @@
 }
 
 .rules-content.active {
-  display: block;
+  display: grid;
   animation: mpFadeIn 0.25s ease;
 }
 
