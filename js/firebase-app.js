@@ -194,18 +194,20 @@ export async function getUnitAvailability(unitId) {
 
   try {
     const bookingsRef = collection(db, "bookings");
-    const qDirect = query(bookingsRef, where("unitId", "==", unitId));
+    const qDirect = query(
+      bookingsRef,
+      where("unitId", "==", unitId),
+      where("checkoutDate", ">=", today)
+    );
     const directSnap = await getDocs(qDirect);
     directSnap.forEach(docSnap => {
       const b = docSnap.data();
       const st = String(b.status || "").trim().toLowerCase();
-      const start = String(b.checkinDate || "").split("T")[0];
-      const end = String(b.checkoutDate || "").split("T")[0];
-      if (!INACTIVE_STATUSES.has(st) && start && end && end >= today) {
+      if (!INACTIVE_STATUSES.has(st) && b.checkinDate && b.checkoutDate) {
         const isBlocked = st === "blocked" || String(b.bookingType || "").toLowerCase() === "blocked";
         occupiedRanges.push({
-          start,
-          end,
+          start: String(b.checkinDate).split("T")[0],
+          end: String(b.checkoutDate).split("T")[0],
           source: isBlocked ? "blocked" : (b.source || "direct"),
           status: b.status || "confirmed",
           bookingType: b.bookingType || "booking"
@@ -214,17 +216,19 @@ export async function getUnitAvailability(unitId) {
     });
 
     const extRef = collection(db, "externalBookings");
-    const qExt = query(extRef, where("unitId", "==", unitId));
+    const qExt = query(
+      extRef,
+      where("unitId", "==", unitId),
+      where("checkoutDate", ">=", today)
+    );
     const extSnap = await getDocs(qExt);
     extSnap.forEach(docSnap => {
       const b = docSnap.data();
       const st = String(b.status || "").trim().toLowerCase();
-      const start = String(b.checkinDate || "").split("T")[0];
-      const end = String(b.checkoutDate || "").split("T")[0];
-      if (!INACTIVE_STATUSES.has(st) && start && end && end >= today) {
+      if (!INACTIVE_STATUSES.has(st) && b.checkinDate && b.checkoutDate) {
         occupiedRanges.push({
-          start,
-          end,
+          start: String(b.checkinDate).split("T")[0],
+          end: String(b.checkoutDate).split("T")[0],
           source: b.platform || "external",
           status: "confirmed"
         });
@@ -277,10 +281,12 @@ export async function submitWebsiteBooking(bookingData) {
 
     if (response.ok) {
       const data = await response.json();
+      const refCode = data.bookingRef || data.booking?.bookingRef || data.bookingId || data.id;
       return {
         success: true,
-        bookingId: data.bookingId || data.id,
-        booking: data.booking || { ...bookingData, id: data.bookingId || data.id }
+        bookingRef: refCode,
+        bookingId: refCode,
+        booking: data.booking || { ...bookingData, bookingRef: refCode }
       };
     } else if (response.status === 409) {
       const errJson = await response.json().catch(() => ({}));
@@ -364,7 +370,7 @@ export async function submitPaymentProof(
       guestEmail,
     };
 
-    const response = await fetch(`${API_BASE_URL}/website-booking/${bookingId}/payment-proof`, {
+    const response = await fetch(`${API_BASE_URL}/website-booking/${encodeURIComponent(bookingId)}/payment-proof`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)

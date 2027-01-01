@@ -7,7 +7,7 @@ import {
   compressImageToWebP,
 } from "/js/firebase-app.js";
 
-let currentLookupCreds = { bookingId: "", contact: "", guestPhone: "", guestEmail: "" };
+let currentLookupCreds = { bookingRef: "", contact: "", guestPhone: "", guestEmail: "" };
 let currentBookingData = null;
 let paymentSettingsCache = null;
 let selectedMopLabel = "GCash";
@@ -112,8 +112,8 @@ function renderBookingResult(data) {
 
   document.getElementById("portal-result")?.classList.remove("hidden");
 
-  // Summary card
-  document.getElementById("res-ref").textContent = `Ref: ${b.bookingRef || b.id}`;
+  // Summary card (short booking code only — never raw Firestore document ID)
+  document.getElementById("res-ref").textContent = `Code: ${b.bookingRef || "—"}`;
   document.getElementById("res-unit").textContent = b.unitName || "Unit";
   document.getElementById("res-dates").textContent = `${b.checkinDate} → ${b.checkoutDate} • ${b.adults} adult${b.adults === 1 ? "" : "s"}${b.children ? `, ${b.children} child` : ""}`;
 
@@ -144,7 +144,7 @@ function renderBookingResult(data) {
     passCard.classList.remove("hidden");
     document.getElementById("pass-unit-name").textContent = b.unitName;
     document.getElementById("pass-tower").textContent = b.checkInPass.address || b.unitTower;
-    document.getElementById("pass-ref").textContent = b.bookingRef || b.id;
+    document.getElementById("pass-ref").textContent = b.bookingRef || "—";
     document.getElementById("pass-guest").textContent = `${b.guestFirstName} ${b.guestLastName}`.trim() || "Guest";
     document.getElementById("pass-checkin").textContent = b.checkinDate;
     document.getElementById("pass-checkout").textContent = b.checkoutDate;
@@ -239,7 +239,7 @@ function renderGuestIdsList(ids) {
     .join("");
 }
 
-async function performLookup(bookingId, contact) {
+async function performLookup(bookingRefInput, contact) {
   const errEl = document.getElementById("lookup-error");
   const btn = document.getElementById("lookup-submit-btn");
   errEl?.classList.add("hidden");
@@ -248,9 +248,10 @@ async function performLookup(bookingId, contact) {
     btn.textContent = "...";
   }
 
+  const normalizedRef = bookingRefInput.trim().toUpperCase();
   const isEmail = contact.includes("@");
   const creds = {
-    bookingId: bookingId.trim(),
+    bookingRef: normalizedRef,
     contact: contact.trim(),
     guestPhone: isEmail ? "" : contact.trim(),
     guestEmail: isEmail ? contact.trim() : "",
@@ -269,7 +270,10 @@ async function performLookup(bookingId, contact) {
     if (!res.ok) {
       throw new Error(json.error || "Could not find booking.");
     }
-    currentLookupCreds = creds;
+    currentLookupCreds = {
+      ...creds,
+      bookingRef: json.booking?.bookingRef || normalizedRef,
+    };
     renderBookingResult(json);
   } catch (err) {
     document.getElementById("portal-result")?.classList.add("hidden");
@@ -321,7 +325,8 @@ function initPortal() {
   // Balance / Installment payment proof submission
   document.getElementById("portal-proof-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!currentBookingData?.id) return;
+    const refKey = currentBookingData?.bookingRef || currentLookupCreds.bookingRef;
+    if (!refKey) return;
     const msgEl = document.getElementById("portal-proof-msg");
     const submitBtn = document.getElementById("portal-proof-submit");
     const ref = document.getElementById("portal-ref-input")?.value.trim() || "";
@@ -334,7 +339,7 @@ function initPortal() {
     try {
       const compressed = await compressImageToWebP(file, 1024, 0.65);
       const dataUrl = await fileToDataUrl(compressed);
-      const res = await fetch(`${API_BASE_URL}/website-booking/${currentBookingData.id}/payment-proof`, {
+      const res = await fetch(`${API_BASE_URL}/website-booking/${encodeURIComponent(refKey)}/payment-proof`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -351,7 +356,7 @@ function initPortal() {
       if (!res.ok) throw new Error(json.error || "Upload failed");
       showMsg(msgEl, "Payment proof submitted! Our staff will verify it shortly.");
       document.getElementById("portal-proof-form")?.reset();
-      await performLookup(currentLookupCreds.bookingId, currentLookupCreds.contact);
+      await performLookup(refKey, currentLookupCreds.contact);
     } catch (err) {
       showMsg(msgEl, err.message, true);
     } finally {
@@ -362,7 +367,8 @@ function initPortal() {
   // Digital Guest ID upload (R2 ids/website/<bookingId>/)
   document.getElementById("portal-id-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!currentBookingData?.id) return;
+    const refKey = currentBookingData?.bookingRef || currentLookupCreds.bookingRef;
+    if (!refKey) return;
     const msgEl = document.getElementById("portal-id-msg");
     const submitBtn = document.getElementById("portal-id-submit");
     const guestName = document.getElementById("portal-id-label")?.value.trim() || "Guest";
@@ -374,7 +380,7 @@ function initPortal() {
     try {
       const compressed = await compressImageToWebP(file, 1080, 0.65);
       const dataUrl = await fileToDataUrl(compressed);
-      const res = await fetch(`${API_BASE_URL}/website-booking/${currentBookingData.id}/guest-id`, {
+      const res = await fetch(`${API_BASE_URL}/website-booking/${encodeURIComponent(refKey)}/guest-id`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

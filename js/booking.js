@@ -209,8 +209,9 @@ export async function initBookingSection() {
       const savedRaw = sessionStorage.getItem("mp_active_booking_v1");
       if (savedRaw && !paramUnit && !hasDateQuery) {
         const saved = JSON.parse(savedRaw);
-        if (saved && saved.bookingId && saved.booking) {
-          showPaymentStep(saved.bookingId, saved.booking);
+        const savedRef = saved?.bookingRef || saved?.bookingId;
+        if (saved && savedRef && saved.booking) {
+          showPaymentStep(savedRef, saved.booking);
           notifyToast("Resumed your pending reservation.", "info");
         }
       }
@@ -822,8 +823,9 @@ async function handleBookingSubmission(e) {
 
     const res = await submitWebsiteBooking(bookingPayload);
 
-    // Switch view to Step 2: Payment Instructions
-    showPaymentStep(res.bookingId, res.booking || bookingPayload);
+    // Switch view to Step 2: Payment Instructions (using short bookingRef, never raw Firestore ID)
+    const refCode = res.bookingRef || res.booking?.bookingRef || res.bookingId;
+    showPaymentStep(refCode, res.booking || bookingPayload);
 
   } catch (err) {
     console.error("Booking submission error:", err);
@@ -840,10 +842,11 @@ let currentBookingContext = null;
 /**
  * Step 2: Show Option A Payment Instructions
  */
-function showPaymentStep(bookingId, booking) {
-  currentBookingContext = { ...booking, bookingId };
+function showPaymentStep(bookingRefCode, booking) {
+  const refCode = booking?.bookingRef || bookingRefCode || "";
+  currentBookingContext = { ...booking, bookingRef: refCode, bookingId: refCode };
   try {
-    sessionStorage.setItem("mp_active_booking_v1", JSON.stringify({ bookingId, booking }));
+    sessionStorage.setItem("mp_active_booking_v1", JSON.stringify({ bookingRef: refCode, booking: { ...booking, bookingRef: refCode } }));
   } catch (_) {}
   updateBookingStepper(2);
   document.getElementById("availability-strip")?.classList.add("hidden");
@@ -866,12 +869,12 @@ function showPaymentStep(bookingId, booking) {
 
   const paid = Number(booking.paidTotal || 0);
   const balance = Math.max(0, Number(booking.totalAmount || 0) - paid);
-  if (refDisplay) refDisplay.textContent = bookingId;
+  if (refDisplay) refDisplay.textContent = refCode;
   if (paidDisplay) paidDisplay.textContent = `₱${paid.toLocaleString()}`;
   if (amountDisplay) amountDisplay.textContent = `₱${balance.toLocaleString()}`;
   if (unitDisplay) unitDisplay.textContent = booking.unitName;
   if (datesDisplay) datesDisplay.textContent = `${booking.checkinDate} to ${booking.checkoutDate}`;
-  if (hiddenIdInput) hiddenIdInput.value = bookingId;
+  if (hiddenIdInput) hiddenIdInput.value = refCode;
 
   // Refresh latest payment settings before rendering MOP
   getPaymentSettings().then((s) => {
@@ -924,6 +927,14 @@ async function handlePaymentProofSubmission(e) {
     try { sessionStorage.removeItem("mp_active_booking_v1"); } catch (_) {}
     updateBookingStepper(3);
     notifyToast("Payment proof submitted! Thank you.", "success");
+    const successRefEl = document.getElementById("success-booking-ref");
+    if (successRefEl && bookingId) {
+      successRefEl.textContent = bookingId;
+    }
+    const successPortalLink = document.getElementById("success-portal-link");
+    if (successPortalLink && bookingId) {
+      successPortalLink.href = `/my-booking?ref=${encodeURIComponent(bookingId)}`;
+    }
     const paymentStep = document.getElementById("booking-step-payment");
     const successStep = document.getElementById("booking-step-success");
     if (paymentStep) paymentStep.classList.add("hidden");

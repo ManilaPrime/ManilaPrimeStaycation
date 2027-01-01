@@ -1652,7 +1652,7 @@ function renderBookingsTable(filter = activeBookingFilter) {
     const term = activeBookingSearch;
     filtered = filtered.filter((b) => {
       const paySummary = resolveBookingLatestPaymentSummary(b);
-      const haystack = `${b.id || ""} ${b.unitName || ""} ${b.unitId || ""} ${b.guestFirstName || ""} ${b.guestLastName || ""} ${b.guestPhone || ""} ${b.guestEmail || ""} ${paySummary.refNum || ""} ${b.source || ""}`.toLowerCase();
+      const haystack = `${b.bookingRef || ""} ${b.id || ""} ${b.unitName || ""} ${b.unitId || ""} ${b.guestFirstName || ""} ${b.guestLastName || ""} ${b.guestPhone || ""} ${b.guestEmail || ""} ${paySummary.refNum || ""} ${b.source || ""}`.toLowerCase();
       return haystack.includes(term);
     });
   }
@@ -1704,7 +1704,7 @@ function renderBookingsTable(filter = activeBookingFilter) {
           <span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md ${srcInfo.badgeClass}">
             <i data-lucide="${srcInfo.lucideIcon}" class="w-3 h-3"></i> ${escapeHtml(srcInfo.label)}
           </span>
-          <div class="font-mono text-[10px] text-zinc-400 mt-1">${b.id ? escapeHtml(b.id.substring(0, 10) + "...") : "N/A"}</div>
+          <div class="font-mono text-[10px] text-zinc-400 mt-1">${b.bookingRef ? `<strong class="text-prime-blue dark:text-[#60A5FA]">${escapeHtml(b.bookingRef)}</strong>` : (b.id ? escapeHtml(b.id.substring(0, 10) + "...") : "N/A")}</div>
         </td>
         <td class="py-3 px-4 font-medium text-zinc-900 dark:text-zinc-100 text-xs">
           <div>${escapeHtml(b.unitName || b.unitId || "Unit")}</div>
@@ -2659,7 +2659,7 @@ async function openAdminBookingModal(booking, forceRefreshPayments = false) {
   const guestIdsEl = document.getElementById("admin-bm-guest-ids-section");
   if (guestIdsEl) {
     const guestIds = Array.isArray(booking.guestIds) ? booking.guestIds : [];
-    const portalLink = `${window.location.origin}/my-booking?ref=${encodeURIComponent(booking.id)}`;
+    const portalLink = `${window.location.origin}/my-booking?ref=${encodeURIComponent(booking.bookingRef || booking.id)}`;
     guestIdsEl.innerHTML = `
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Uploaded Valid IDs (${guestIds.length})</h4>
@@ -2775,7 +2775,8 @@ async function openAdminBookingModal(booking, forceRefreshPayments = false) {
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="bg-white dark:bg-[#09090B] p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-1">
-          <div><span class="text-zinc-500 dark:text-zinc-400">Booking ID:</span> <span class="font-mono font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(booking.id || "—")}</span></div>
+          <div><span class="text-zinc-500 dark:text-zinc-400">Booking Code:</span> <span class="font-mono font-bold text-prime-blue dark:text-[#60A5FA]">${escapeHtml(booking.bookingRef || "Legacy (auto-assigns on lookup)")}</span></div>
+          <div><span class="text-zinc-500 dark:text-zinc-400">Internal ID:</span> <span class="font-mono font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(booking.id || "—")}</span></div>
           <div><span class="text-zinc-500 dark:text-zinc-400">Booked On:</span> <span class="font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(createdParts.dateLabel)} ${escapeHtml(createdParts.timeLabel)}</span></div>
           <div><span class="text-zinc-500 dark:text-zinc-400">Unit:</span> <span class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(booking.unitName || booking.unitId || "—")}</span></div>
           <div><span class="text-zinc-500 dark:text-zinc-400">Stay Dates:</span> <span class="font-mono font-medium text-zinc-900 dark:text-zinc-100 tabular-nums">${escapeHtml(booking.checkinDate || "—")} &rarr; ${escapeHtml(booking.checkoutDate || "—")}</span> (${nights} night${nights > 1 ? "s" : ""})</div>

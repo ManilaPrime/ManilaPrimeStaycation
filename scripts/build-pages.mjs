@@ -799,7 +799,7 @@ function buildHomePage() {
     activeKey: "home",
     body,
     extraInline,
-    scripts: ["/js/firebase-app.js?v=4.2", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.3", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -887,7 +887,7 @@ function buildUnitsPage() {
     head,
     activeKey: "units",
     body,
-    scripts: ["/js/firebase-app.js?v=4.2", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.3", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1189,13 +1189,20 @@ function buildBookPage() {
             <p class="text-sm text-brand-ink-secondary leading-relaxed mb-6">
               Salamat for booking with Manila Prime Staycation! Our staff is verifying your payment reference and will send your official check-in pass within 15–30 minutes.
             </p>
+            <div class="p-4 bg-morning-blue/60 border border-prime-blue/30 rounded-2xl mb-4 flex items-center justify-between gap-3">
+              <div class="text-left">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-harbor-blue block">Your Booking Code</span>
+                <strong id="success-booking-ref" class="font-mono text-lg text-midnight-navy tracking-wider">MP-XXXXXX</strong>
+              </div>
+              <span class="text-[11px] text-harbor-blue text-right">Save this code for<br/>My Booking portal</span>
+            </div>
             <div class="p-4 bg-mist rounded-2xl text-xs text-left mb-6 space-y-1.5 border border-brand-border">
               <div class="flex items-center justify-between"><span class="text-brand-ink-secondary">Need urgent assistance?</span><a href="tel:${SITE.phoneHref}" class="font-bold text-prime-blue hover:underline">${SITE.phoneDisplay}</a></div>
               <div class="flex items-center justify-between"><span class="text-brand-ink-secondary">Check-in Time:</span><span class="font-bold text-midnight-navy">${SITE.checkinLabel}</span></div>
               <div class="flex items-center justify-between"><span class="text-brand-ink-secondary">Building Location:</span><span class="font-bold text-midnight-navy">Shore Residences, Pasay City</span></div>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-3">
-              <a href="/my-booking" class="btn-prime text-xs px-6 py-3 rounded-full">Track Booking &amp; Upload ID</a>
+              <a id="success-portal-link" href="/my-booking" class="btn-prime text-xs px-6 py-3 rounded-full">Track Booking &amp; Upload ID</a>
               <a href="/units" class="inline-block bg-midnight-navy hover:bg-harbor-blue text-white text-xs font-semibold px-6 py-3 rounded-full transition-colors">Browse More Units</a>
             </div>
           </div>
@@ -1208,7 +1215,7 @@ function buildBookPage() {
     head,
     activeKey: "book",
     body,
-    scripts: ["/js/firebase-app.js?v=4.2", "/js/booking.js?v=4.2", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.3", "/js/booking.js?v=4.3", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1542,7 +1549,7 @@ function buildGuidePage() {
     activeKey: "guide",
     body,
     extraInline,
-    scripts: ["/js/firebase-app.js?v=4.2", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.3", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1663,7 +1670,7 @@ function buildVenuePage({
     head,
     activeKey: "guide",
     body,
-    scripts: ["/js/firebase-app.js?v=4.2", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.3", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1878,7 +1885,7 @@ function buildLegalPage({ slug, title, description, eyebrow, h1, updatedLabel, i
     head,
     activeKey: "",
     body,
-    scripts: ["/js/firebase-app.js?v=4.2", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.3", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
