@@ -14,6 +14,9 @@ const STATIC_SITEMAP_PATHS = [
   { loc: "/shore-residences-pasay/", priority: "0.8", changefreq: "monthly" },
   { loc: "/naia-airport-staycation-pasay/", priority: "0.8", changefreq: "monthly" },
   { loc: "/events", priority: "0.7", changefreq: "daily" },
+  { loc: "/terms/", priority: "0.3", changefreq: "yearly" },
+  { loc: "/privacy/", priority: "0.3", changefreq: "yearly" },
+  { loc: "/refund-policy/", priority: "0.3", changefreq: "yearly" },
 ];
 
 function esc(value = "") {
@@ -100,7 +103,10 @@ function layoutHtml({ title, description, canonicalUrl, jsonLd, body, robots = "
         <a href="/units" class="hover:text-white">Units</a> ·
         <a href="/guide" class="hover:text-white">Stay Guide</a> ·
         <a href="/events" class="hover:text-white">MOA Events</a> ·
-        <a href="/book" class="hover:text-white">Book Direct</a>
+        <a href="/book" class="hover:text-white">Book Direct</a> ·
+        <a href="/terms/" class="hover:text-white">Terms</a> ·
+        <a href="/privacy/" class="hover:text-white">Privacy</a> ·
+        <a href="/refund-policy/" class="hover:text-white">Refund Policy</a>
       </p>
     </div>
   </footer>

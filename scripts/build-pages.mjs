@@ -371,8 +371,13 @@ function renderFooter() {
           </ul>
         </div>
       </div>
-      <div class="border-t border-white/15 mt-10 pt-6 text-center text-xs text-slate-300">
-        &copy; 2026 Manila Prime Staycation. All rights reserved. Direct bookings at Shore Residences, Pasay City.
+      <div class="border-t border-white/15 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-300">
+        <span>&copy; 2026 Manila Prime Staycation. All rights reserved. Direct bookings at Shore Residences, Pasay City.</span>
+        <nav aria-label="Legal policies" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+          <a href="/terms/" class="hover:text-white transition-colors">Terms of Service</a>
+          <a href="/privacy/" class="hover:text-white transition-colors">Privacy Policy</a>
+          <a href="/refund-policy/" class="hover:text-white transition-colors">Refund &amp; Cancellation</a>
+        </nav>
       </div>
     </div>
   </footer>`;
@@ -1085,6 +1090,12 @@ function buildBookPage() {
                     </button>
                     <p class="text-[11px] text-brand-ink-secondary text-center mt-2 flex items-center justify-center gap-1">
                       <i class="fas fa-shield-alt text-emerald-600" aria-hidden="true"></i> Direct rate • Double-booking protection
+                    </p>
+                    <p class="text-[11px] text-brand-ink-secondary text-center mt-1.5 leading-snug">
+                      By continuing, you agree to our
+                      <a href="/terms/" class="underline hover:text-prime-blue">Terms</a>,
+                      <a href="/privacy/" class="underline hover:text-prime-blue">Privacy Policy</a>, and
+                      <a href="/refund-policy/" class="underline hover:text-prime-blue">Refund Policy</a>.
                     </p>
                   </div>
                 </div>
@@ -1799,6 +1810,241 @@ const EVERGREEN_PAGES = [
   },
 ];
 
+function buildLegalPage({ slug, title, description, eyebrow, h1, updatedLabel, intro, sections }) {
+  const canonicalUrl = `${SITE.url}/${slug}/`;
+  const head = renderHead({
+    title,
+    description,
+    canonicalUrl,
+    jsonLdGraph: [
+      breadcrumbNode([
+        { name: "Home", url: `${SITE.url}/` },
+        { name: h1, url: canonicalUrl },
+      ]),
+    ],
+  });
+
+  const body = `
+    <section class="py-10 sm:py-12 bg-hero-mist border-b border-brand-border">
+      <div class="container mx-auto max-w-4xl">
+        <nav aria-label="Breadcrumb" class="text-xs text-brand-ink-secondary mb-4 flex items-center gap-2">
+          <a href="/" class="hover:text-midnight-navy">Home</a>
+          <span>/</span>
+          <span class="text-midnight-navy font-semibold">${escapeHtml(h1)}</span>
+        </nav>
+        <span class="inline-block bg-white border border-brand-border text-harbor-blue text-xs font-semibold px-3 py-1 rounded-full mb-3">${escapeHtml(eyebrow)}</span>
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-midnight-navy mb-2">${escapeHtml(h1)}</h1>
+        <p class="text-xs text-brand-ink-secondary mb-4">Last updated: ${escapeHtml(updatedLabel)}</p>
+        <p class="text-sm sm:text-base text-brand-ink-secondary leading-relaxed">${escapeHtml(intro)}</p>
+        <div class="flex flex-wrap gap-2 mt-5 text-xs font-semibold">
+          <a href="/terms/" class="px-3.5 py-1.5 rounded-full border transition-colors ${slug === "terms" ? "bg-prime-blue text-white border-prime-blue" : "bg-white text-midnight-navy border-brand-border hover:bg-morning-blue"}">Terms of Service</a>
+          <a href="/privacy/" class="px-3.5 py-1.5 rounded-full border transition-colors ${slug === "privacy" ? "bg-prime-blue text-white border-prime-blue" : "bg-white text-midnight-navy border-brand-border hover:bg-morning-blue"}">Privacy Policy</a>
+          <a href="/refund-policy/" class="px-3.5 py-1.5 rounded-full border transition-colors ${slug === "refund-policy" ? "bg-prime-blue text-white border-prime-blue" : "bg-white text-midnight-navy border-brand-border hover:bg-morning-blue"}">Refund &amp; Cancellation</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-12 bg-mist">
+      <div class="container mx-auto max-w-4xl space-y-5">
+        ${sections
+          .map(
+            (s) => `
+          <article class="card-surface rounded-2xl p-6 sm:p-7">
+            <h2 class="text-lg sm:text-xl font-bold text-midnight-navy mb-2.5">${escapeHtml(s.heading)}</h2>
+            ${s.body ? `<p class="text-sm text-brand-ink-secondary leading-relaxed ${s.bullets ? "mb-3" : ""}">${escapeHtml(s.body)}</p>` : ""}
+            ${
+              s.bullets
+                ? `<ul class="space-y-1.5 text-sm text-brand-ink-secondary list-disc list-inside">${s.bullets
+                    .map((b) => `<li>${escapeHtml(b)}</li>`)
+                    .join("")}</ul>`
+                : ""
+            }
+          </article>`
+          )
+          .join("\n")}
+
+        <div class="card-surface rounded-2xl p-6 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="text-sm">
+            <strong class="text-midnight-navy block mb-0.5">Questions about this policy?</strong>
+            <span class="text-brand-ink-secondary">Email <a href="mailto:${SITE.email}" data-site="email" class="text-prime-blue font-semibold hover:underline">${SITE.email}</a> or call <a href="tel:${SITE.phoneHref}" data-site="phone" class="text-prime-blue font-semibold hover:underline">${SITE.phoneDisplay}</a>.</span>
+          </div>
+          <a href="/book" class="btn-prime text-xs px-5 py-2.5 rounded-full shrink-0 text-center">Book Direct</a>
+        </div>
+      </div>
+    </section>
+  `;
+
+  return renderPage({
+    head,
+    activeKey: "",
+    body,
+    scripts: ["/js/firebase-app.js?v=4.2", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+  });
+}
+
+const LEGAL_PAGES = [
+  {
+    slug: "terms",
+    title: "Terms of Service | Manila Prime Staycation",
+    description:
+      "Terms and conditions for booking furnished condo staycations at Shore Residences, Pasay City directly with Manila Prime Staycation.",
+    eyebrow: "Legal & Policies",
+    h1: "Terms of Service",
+    updatedLabel: "January 2, 2027",
+    intro:
+      "These Terms of Service govern all direct bookings and stays arranged through manilaprimestaycation.com for Manila Prime Staycation units at SMDC Shore Residences, Pasay City, Metro Manila, Philippines. By submitting a booking request, you agree to these terms.",
+    sections: [
+      {
+        heading: "1. Reservations & Payment Confirmation",
+        bullets: [
+          "All direct bookings are subject to real-time unit availability. Submitting a booking request places a temporary 30-minute hold while we await your payment reference and screenshot proof.",
+          "A booking is officially confirmed only after our staff verifies your payment and sends your booking confirmation / check-in pass.",
+          "If valid payment proof is not submitted within the hold window, the reservation may be automatically released so dates become available again.",
+          "Direct website rates exclude third-party platform fees. Reservations made via Airbnb or Booking.com are governed by the respective platform's terms and checkout pricing.",
+        ],
+      },
+      {
+        heading: "2. Check-In, Check-Out & Mandatory Guest Clearance",
+        bullets: [
+          "Standard check-in is at 2:00 PM and check-out is at 12:00 PM (Philippine Standard Time).",
+          "Early check-in or late check-out may be requested in advance and is subject to unit availability and applicable fees.",
+          "SMDC Shore Residences building administration requires valid government-issued IDs for all adult guests prior to arrival. You may upload guest IDs through our My Booking portal.",
+          "Only registered guests matching your booking count are permitted to stay overnight.",
+        ],
+      },
+      {
+        heading: "3. Security Deposit & Damages",
+        bullets: [
+          "A refundable ₱1,000 security deposit is collected upon check-in for direct website bookings.",
+          "The security deposit is returned after check-out inspection once the unit is verified free of damage, missing items, excessive cleaning needs, or rule violations.",
+          "Guests are responsible for any repair or replacement cost exceeding the security deposit for damages caused during their stay.",
+        ],
+      },
+      {
+        heading: "4. House Rules & Building Fees",
+        bullets: [
+          "Strictly no smoking or vaping inside the units (including balconies). Violations may result in forfeiture of the security deposit and penalty fees imposed by building admin.",
+          "Pets are strictly prohibited per SMDC Shore Residences building policy.",
+          "Quiet hours are observed from 10:00 PM to 7:00 AM. Parties, illegal activities, and loud disturbances are not permitted.",
+          "Swimming pool access passes (typically ₱150 regular / ₱300 holidays per person; closed Mondays for maintenance) and paid guest parking are managed and billed separately by Shore Residences administration.",
+        ],
+      },
+      {
+        heading: "5. Pricing, Events & Modifications",
+        body: "Nightly rates may vary on weekends, holidays, and major MOA Arena or SMX Convention Center event dates. The rate displayed on the booking summary at the time you submit your reservation applies to that booking once verified. Please review our Refund & Cancellation Policy for changes and cancellations.",
+      },
+      {
+        heading: "6. Limitation of Liability",
+        body: "Manila Prime Staycation is not liable for loss or theft of personal belongings inside the unit or building premises, temporary utility/internet outages outside our control, or disruptions caused by building maintenance or weather/force majeure events. We will make reasonable efforts to assist guests should an unexpected issue arise.",
+      },
+      {
+        heading: "7. Governing Law",
+        body: "These Terms of Service are governed by the laws of the Republic of the Philippines. Any disputes shall be addressed in good faith by contacting our support team first before pursuing formal remedies in the appropriate courts of Pasay City, Metro Manila.",
+      },
+    ],
+  },
+  {
+    slug: "privacy",
+    title: "Privacy Policy | Manila Prime Staycation",
+    description:
+      "How Manila Prime Staycation collects, uses, stores, and protects guest personal information and valid IDs in compliance with the Philippine Data Privacy Act (RA 10173).",
+    eyebrow: "Data Privacy (RA 10173)",
+    h1: "Privacy Policy",
+    updatedLabel: "January 2, 2027",
+    intro:
+      "Manila Prime Staycation respects your privacy and is committed to protecting personal information in accordance with the Philippine Data Privacy Act of 2012 (Republic Act No. 10173). This policy explains what information we collect, why we collect it, and how it is protected.",
+    sections: [
+      {
+        heading: "1. Information We Collect",
+        bullets: [
+          "Booking details: full name, email address, mobile/GCash number, stay dates, unit selected, adult/child count, additional guest names, and special requests.",
+          "Payment verification data: transaction reference number, payment method, amount, and uploaded payment receipt screenshot.",
+          "Building clearance documents: valid government-issued ID images submitted via the My Booking portal (strictly required by Shore Residences admin for guest authorization).",
+          "Support & contact messages: inquiries sent via our website Contact Form or live guest chat widget.",
+          "Basic technical data: IP address for rate-limiting/security protection and Cloudflare Turnstile bot verification.",
+        ],
+      },
+      {
+        heading: "2. How We Use Your Information",
+        bullets: [
+          "To process, verify, and confirm your direct staycation reservation.",
+          "To prepare guest authorization letters and register guests with SMDC Shore Residences building administration.",
+          "To provide customer support, check-in instructions, and post-stay security deposit refunds.",
+          "To prevent fraud, double bookings, spam, and unauthorized access.",
+          "We do not sell, rent, or trade your personal information to third parties for marketing.",
+        ],
+      },
+      {
+        heading: "3. Valid ID Retention & Automatic Deletion",
+        body: "For your privacy and security, valid government ID images uploaded through our My Booking portal are stored in protected cloud storage solely for building admin clearance and are automatically deleted after 30 days.",
+      },
+      {
+        heading: "4. Third-Party Service Providers",
+        bullets: [
+          "Google Firebase (Firestore, Authentication, Storage, Cloud Functions) for secure database, booking processing, and file storage.",
+          "Cloudflare (Pages, CDN, R2 Storage, Turnstile) for website hosting, image security, and bot protection.",
+          "Payment channels you choose (such as GCash, bank transfer, or enabled payment gateways like PayPal).",
+          "Formspree for delivering Contact Us form messages to our support inbox.",
+          "Booking channels (Airbnb / Booking.com iCal feeds) strictly to keep calendar availability synchronized without sharing direct guest data.",
+        ],
+      },
+      {
+        heading: "5. Cookies & Browser Storage",
+        body: "Our website uses lightweight browser localStorage and sessionStorage (not invasive advertising trackers) to cache active unit listings, payment account details, announcement content, and help resume an incomplete booking payment screen if your browser refreshes.",
+      },
+      {
+        heading: "6. Your Data Privacy Rights",
+        body: "Under RA 10173, you have the right to request access to, correction of, or deletion of your personal data (subject to legal, accounting, or booking record-keeping requirements). To exercise these rights, please email primestaycation24@gmail.com with your booking reference ID.",
+      },
+    ],
+  },
+  {
+    slug: "refund-policy",
+    title: "Refund & Cancellation Policy | Manila Prime Staycation",
+    description:
+      "Clear cancellation, rescheduling, security deposit refund, and processing rules for direct bookings at Manila Prime Staycation (Shore Residences, Pasay City).",
+    eyebrow: "Cancellations & Refunds",
+    h1: "Refund & Cancellation Policy",
+    updatedLabel: "January 2, 2027",
+    intro:
+      "We understand travel plans and event schedules can change. Below are the cancellation, rebooking, and refund terms for direct bookings made through manilaprimestaycation.com.",
+    sections: [
+      {
+        heading: "1. Direct Website Booking Cancellations",
+        bullets: [
+          "7 or more days before check-in: Eligible for a full refund of your accommodation payment (minus any non-refundable third-party payment gateway fees, if applicable) OR a free one-time reschedule subject to unit availability and rate difference.",
+          "3 to 6 days before check-in: Eligible for a 50% refund of accommodation payment OR a one-time reschedule within 60 days (subject to availability and any weekend/event rate difference).",
+          "Less than 48 hours before check-in, no-show, or early check-out: Non-refundable, as the unit dates were reserved exclusively for your stay.",
+        ],
+      },
+      {
+        heading: "2. How to Request a Cancellation or Reschedule",
+        body: "Please send your request using the same email or mobile number tied to your booking and include your Booking Reference ID. The timestamp when we receive your written request determines which cancellation window applies.",
+      },
+      {
+        heading: "3. Security Deposit Refund (₱1,000)",
+        body: "For direct bookings, the refundable ₱1,000 security deposit collected at check-in is returned after check-out once our staff inspects the unit and confirms no damages, missing items, excessive cleaning, or house-rule violations. Refund proof is attached to your booking record.",
+      },
+      {
+        heading: "4. Refund Processing Time & Method",
+        bullets: [
+          "Approved refunds are processed within 3 to 7 business days back to your original payment method (GCash, bank transfer, or payment gateway).",
+          "Actual posting times may vary depending on your bank or payment provider (e.g., PayPal or card issuer).",
+          "Any third-party transaction or foreign exchange fees charged by payment processors may not be refundable.",
+        ],
+      },
+      {
+        heading: "5. Force Majeure & Host Cancellations",
+        body: "In the rare event that a unit becomes unavailable due to urgent maintenance, building emergency, or official government travel restrictions, you will be offered either priority transfer to a comparable Shore Residences suite or a full 100% refund of your payment.",
+      },
+      {
+        heading: "6. Third-Party Bookings (Airbnb & Booking.com)",
+        body: "Reservations made through Airbnb, Booking.com, or other online travel agencies are governed solely by the cancellation and refund policy displayed on that platform at the time of booking. Please submit cancellations directly through your platform account.",
+      },
+    ],
+  },
+];
+
 function writeOut(relPath, content) {
   const full = path.join(ROOT, relPath);
   fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -1813,6 +2059,10 @@ writeOut("guide/index.html", buildGuidePage());
 
 for (const page of EVERGREEN_PAGES) {
   writeOut(`${page.slug}/index.html`, buildVenuePage(page));
+}
+
+for (const legal of LEGAL_PAGES) {
+  writeOut(`${legal.slug}/index.html`, buildLegalPage(legal));
 }
 
 console.log("Static page generation complete (studio-main rebrand + Inter).");

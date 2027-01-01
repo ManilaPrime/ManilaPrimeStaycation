@@ -8,6 +8,9 @@ Allow: /staycation-near-moa-arena/
 Allow: /staycation-near-smx-convention-center/
 Allow: /shore-residences-pasay/
 Allow: /naia-airport-staycation-pasay/
+Allow: /terms/
+Allow: /privacy/
+Allow: /refund-policy/
 Disallow: /admin/
 Disallow: /admin/index.html
 Disallow: /my-booking
