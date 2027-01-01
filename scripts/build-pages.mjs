@@ -371,12 +371,12 @@ function renderFooter() {
           </ul>
         </div>
       </div>
-      <div class="border-t border-white/15 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-300">
+      <div class="border-t border-white/15 mt-10 pt-6 pb-16 md:pb-12 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-300">
         <span>&copy; 2026 Manila Prime Staycation. All rights reserved. Direct bookings at Shore Residences, Pasay City.</span>
-        <nav aria-label="Legal policies" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-          <a href="/terms/" class="hover:text-white transition-colors">Terms of Service</a>
-          <a href="/privacy/" class="hover:text-white transition-colors">Privacy Policy</a>
-          <a href="/refund-policy/" class="hover:text-white transition-colors">Refund &amp; Cancellation</a>
+        <nav aria-label="Legal policies" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 md:pr-24">
+          <a href="/terms/" class="hover:text-white transition-colors whitespace-nowrap">Terms of Service</a>
+          <a href="/privacy/" class="hover:text-white transition-colors whitespace-nowrap">Privacy Policy</a>
+          <a href="/refund-policy/" class="hover:text-white transition-colors whitespace-nowrap">Refund &amp; Cancellation</a>
         </nav>
       </div>
     </div>
@@ -559,17 +559,17 @@ function buildHomePage() {
 
         <!-- Compact Quick Date Picker -> redirects to /book?checkin=...&checkout=...&adults=... -->
         <form id="quick-search-form" action="/book" method="get" class="mt-7 card-surface rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-          <div class="lg:col-span-4">
-            <label for="qs-checkin" class="block text-xs font-semibold uppercase tracking-wider text-brand-ink-secondary mb-1.5">Check-in</label>
-            <input id="qs-checkin" name="checkin" type="date" class="w-full h-11 rounded-xl border border-brand-input-border focus:border-prime-blue px-3 text-sm text-midnight-navy bg-white" />
+          <div class="lg:col-span-4 flex flex-col">
+            <label for="qs-checkin" class="block text-xs font-semibold uppercase tracking-wider text-brand-ink-secondary mb-1.5 leading-4">Check-in</label>
+            <input id="qs-checkin" name="checkin" type="date" class="block w-full h-11 rounded-xl border border-brand-input-border focus:border-prime-blue px-3 text-sm leading-none text-midnight-navy bg-white" />
           </div>
-          <div class="lg:col-span-4">
-            <label for="qs-checkout" class="block text-xs font-semibold uppercase tracking-wider text-brand-ink-secondary mb-1.5">Check-out</label>
-            <input id="qs-checkout" name="checkout" type="date" class="w-full h-11 rounded-xl border border-brand-input-border focus:border-prime-blue px-3 text-sm text-midnight-navy bg-white" />
+          <div class="lg:col-span-4 flex flex-col">
+            <label for="qs-checkout" class="block text-xs font-semibold uppercase tracking-wider text-brand-ink-secondary mb-1.5 leading-4">Check-out</label>
+            <input id="qs-checkout" name="checkout" type="date" class="block w-full h-11 rounded-xl border border-brand-input-border focus:border-prime-blue px-3 text-sm leading-none text-midnight-navy bg-white" />
           </div>
-          <div class="lg:col-span-2">
-            <label for="qs-adults" class="block text-xs font-semibold uppercase tracking-wider text-brand-ink-secondary mb-1.5">Guests</label>
-            <select id="qs-adults" name="adults" class="w-full h-11 rounded-xl border border-brand-input-border focus:border-prime-blue px-3 text-sm text-midnight-navy bg-white">
+          <div class="lg:col-span-2 flex flex-col">
+            <label for="qs-adults" class="block text-xs font-semibold uppercase tracking-wider text-brand-ink-secondary mb-1.5 leading-4">Guests</label>
+            <select id="qs-adults" name="adults" class="block w-full h-11 rounded-xl border border-brand-input-border focus:border-prime-blue px-3 text-sm leading-none text-midnight-navy bg-white">
               <option value="1">1 Guest</option>
               <option value="2" selected>2 Guests</option>
               <option value="3">3 Guests</option>
@@ -578,8 +578,8 @@ function buildHomePage() {
               <option value="6">6 Guests</option>
             </select>
           </div>
-          <div class="lg:col-span-2">
-            <button type="submit" class="w-full h-11 btn-prime text-sm rounded-xl">
+          <div class="lg:col-span-2 flex flex-col">
+            <button type="submit" class="w-full h-11 btn-prime text-sm rounded-xl whitespace-nowrap">
               Check Dates
             </button>
           </div>
@@ -1055,11 +1055,11 @@ function buildBookPage() {
                       <div class="grid grid-cols-2 gap-3">
                         <div>
                           <label for="booking-adults" class="block text-[10px] text-brand-ink-secondary font-semibold mb-1">Adults (Age 13+)</label>
-                          <input type="number" id="booking-adults" min="1" max="15" value="2" class="w-full bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3 py-2 text-xs text-midnight-navy" />
+                          <input type="number" id="booking-adults" min="1" max="15" value="2" class="w-full h-10 bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3 text-xs text-midnight-navy" />
                         </div>
                         <div>
                           <label for="booking-children" class="block text-[10px] text-brand-ink-secondary font-semibold mb-1">Children (Age 0-12)</label>
-                          <input type="number" id="booking-children" min="0" max="10" value="0" class="w-full bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3 py-2 text-xs text-midnight-navy" />
+                          <input type="number" id="booking-children" min="0" max="10" value="0" class="w-full h-10 bg-white border border-brand-input-border focus:border-prime-blue rounded-xl px-3 text-xs text-midnight-navy" />
                         </div>
                       </div>
 
@@ -1489,9 +1489,9 @@ function buildGuidePage() {
           <div>
             <h3 class="text-lg font-bold text-midnight-navy mb-4">Send a Message</h3>
             <form id="contact-form" action="${SITE.formspreeAction}" method="POST" class="space-y-3" autocomplete="off">
-              <input type="text" id="contact-name" name="contact-name" placeholder="Your Name *" class="w-full px-3.5 py-2.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required />
-              <input type="email" id="contact-email" name="contact-email" placeholder="Your Email *" class="w-full px-3.5 py-2.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required />
-              <input type="text" id="contact-subject" name="contact-subject" placeholder="Subject *" class="w-full px-3.5 py-2.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required />
+              <input type="text" id="contact-name" name="contact-name" placeholder="Your Name *" class="w-full h-11 px-3.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required />
+              <input type="email" id="contact-email" name="contact-email" placeholder="Your Email *" class="w-full h-11 px-3.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required />
+              <input type="text" id="contact-subject" name="contact-subject" placeholder="Subject *" class="w-full h-11 px-3.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required />
               <textarea id="contact-message" name="contact-message" rows="3" placeholder="Message *" class="w-full px-3.5 py-2.5 text-sm border border-brand-input-border focus:border-prime-blue rounded-xl" required></textarea>
               <!-- TODO: Replace always-pass Cloudflare Turnstile test key with production Site Key -->
               <div class="relative z-0 overflow-hidden my-1">
