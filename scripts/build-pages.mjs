@@ -794,7 +794,7 @@ function buildHomePage() {
     activeKey: "home",
     body,
     extraInline,
-    scripts: ["/js/firebase-app.js?v=4.1", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.2", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -882,7 +882,7 @@ function buildUnitsPage() {
     head,
     activeKey: "units",
     body,
-    scripts: ["/js/firebase-app.js?v=4.1", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.2", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -993,10 +993,6 @@ function buildBookPage() {
                           <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live
                           </span>
-                          <button type="button" id="cal-refresh-btn" title="Refresh live calendar availability" aria-label="Refresh live calendar availability" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-brand-border bg-white hover:bg-morning-blue text-[10px] font-semibold text-harbor-blue transition-colors cursor-pointer">
-                            <i id="cal-refresh-icon" class="fas fa-rotate-right text-[9px]" aria-hidden="true"></i>
-                            <span>Refresh</span>
-                          </button>
                         </div>
                         <span class="text-xs text-brand-ink-secondary">Click Check-in, then Check-out · <span id="cal-last-synced" class="text-midnight-navy/70">Checking live dates...</span></span>
                       </div>
@@ -1201,7 +1197,7 @@ function buildBookPage() {
     head,
     activeKey: "book",
     body,
-    scripts: ["/js/firebase-app.js?v=4.1", "/js/booking.js?v=4.1", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.2", "/js/booking.js?v=4.2", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1535,7 +1531,7 @@ function buildGuidePage() {
     activeKey: "guide",
     body,
     extraInline,
-    scripts: ["/js/firebase-app.js?v=4.1", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.2", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 
@@ -1656,7 +1652,7 @@ function buildVenuePage({
     head,
     activeKey: "guide",
     body,
-    scripts: ["/js/firebase-app.js?v=4.1", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
+    scripts: ["/js/firebase-app.js?v=4.2", "/js/units.js?v=4.0", "/js/site-content.js?v=1.0", "/js/ai-chat.js?v=4.1"],
   });
 }
 

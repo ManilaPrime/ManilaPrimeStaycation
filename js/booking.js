@@ -338,41 +338,6 @@ export async function initBookingSection() {
   // Calendar month buttons
   const prevBtn = document.getElementById("cal-prev-month");
   const nextBtn = document.getElementById("cal-next-month");
-  const refreshBtn = document.getElementById("cal-refresh-btn");
-  if (refreshBtn) {
-    refreshBtn.addEventListener("click", async () => {
-      if (!selectedUnit) return;
-      const icon = document.getElementById("cal-refresh-icon");
-      refreshBtn.disabled = true;
-      icon?.classList.add("fa-spin");
-      try {
-        occupiedDates = await getUnitAvailability(selectedUnit.id);
-        // Clear selection if a chosen date became booked during refresh
-        if (checkInDate && checkOutDate) {
-          const conflict = checkDateConflict(checkInDate, checkOutDate, occupiedDates);
-          if (conflict.conflict) {
-            checkInDate = null;
-            checkOutDate = null;
-            selectedDates = [];
-            showInlineError(
-              "booking-error-summary",
-              "booking-error-text",
-              "One or more of your selected dates were just booked. Please pick new available dates."
-            );
-          }
-        }
-        renderCalendar();
-        updatePriceBreakdown();
-        updateCalLastSyncedLabel();
-        notifyToast("Live availability refreshed!", "success");
-      } catch (err) {
-        notifyToast("Could not refresh availability right now.", "error");
-      } finally {
-        refreshBtn.disabled = false;
-        icon?.classList.remove("fa-spin");
-      }
-    });
-  }
   if (prevBtn) {
     prevBtn.addEventListener("click", () => {
       calendarMonth--;

@@ -544,15 +544,3 @@ export async function uploadUnitPhoto(file, unitId) {
   
   return await getDownloadURL(snapshot.ref);
 }
-
-// Shortcut to open staff dashboard (Ctrl + Shift + A or Cmd + Shift + A)
-if (typeof window !== "undefined") {
-  window.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "A" || e.key === "a")) {
-      e.preventDefault();
-      if (!window.location.pathname.includes("/admin")) {
-        window.location.href = "/admin/";
-      }
-    }
-  });
-}
